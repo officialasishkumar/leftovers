@@ -57,6 +57,13 @@
     setTimeout(() => t.remove(), ms);
   }
 
+  // Cut a line at a word, never in the middle of one.
+  const short = (text, most) => {
+    if (text.length <= most) return text;
+    const cut = text.slice(0, most + 1);
+    return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), most - 12)).replace(/[\s(#:,-]+$/, '')}…`;
+  };
+
   const span = (s) => {
     s = Math.max(0, Math.round(s));
     if (s < 90) return `${s}s`;
@@ -288,7 +295,7 @@
     if (held.commits != null) bits.push(`<span>${held.commits} commit${held.commits === 1 ? '' : 's'}</span>`);
     bits.push(`<span>untouched ${esc(held.age)}</span>`);
     if (held.language) bits.push(`<span>in ${esc(held.language)}</span>`);
-    if (held.lastWords) bits.push(`<span>last: <q>${esc(held.lastWords.slice(0, 40))}</q></span>`);
+    if (held.lastWords) bits.push(`<span>last: <q>${esc(short(held.lastWords, 42))}</q></span>`);
     $('facts').innerHTML = bits.join('');
     $('out').href = held.url;
     const onCounter = counter.some((b) => b.name === held.name);

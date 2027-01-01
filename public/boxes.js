@@ -130,7 +130,7 @@
     },
     frozen: () => `<rect x="4" y="14" width="92" height="84" rx="10" fill="rgba(214,238,250,.42)"/>
       <g fill="#fff" opacity=".9">${[[22, 50], [70, 44], [36, 76], [62, 84], [82, 68], [18, 84], [48, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7"/>`).join('')}</g>
-      <path d="M14 36l4 12 4-12M44 36l3 9 3-9M74 36l4 14 4-14" fill="#eaf6fc" stroke="#b9dcee" stroke-width="1"/>`,
+      <g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".95"><path d="M28 24v10M23 29h10M24.5 25.5l7 7M31.5 25.5l-7 7"/><path d="M76 30v8M72 34h8M73.2 31.2l5.6 5.6M78.8 31.2l-5.6 5.6"/></g>`,
   };
 
   let n = 0;
