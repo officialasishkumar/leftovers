@@ -30,7 +30,10 @@
     const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
     const took = performance.now() - t0;
     lastTalk = Date.now();
-    if (wasDark) wokeIn(took);
+    // The light going off was the page's guess. The Sprite itself says whether it slept.
+    const slept = Number(res.headers.get('x-slept')) || 0;
+    if (slept) wokeIn(took, slept);
+    else if (wasDark) led('awake');
     armLight();
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || 'broken'), { status: res.status, data });
@@ -45,7 +48,15 @@
     if (!house?.sprite) return;
     lightTimer = setTimeout(() => { kitchen.dataset.light = 'off'; led('asleep'); }, 34000);
   }
-  function wokeIn(ms) { led(`woke in ${(ms / 1000).toFixed(1)}s`); }
+  let flip = 0;
+  function wokeIn(ms, slept) {
+    const a = `slept ${span(slept)}`;
+    const b = `woke in ${(ms / 1000).toFixed(1)}s`;
+    clearInterval(flip);
+    led(b);
+    let n = 0;
+    flip = setInterval(() => { n += 1; if (kitchen.dataset.light === 'off' || n > 5) { clearInterval(flip); return; } led(n % 2 ? a : b); }, 2400);
+  }
   function led(text) { $('ledText').textContent = text; }
 
   function toast(text, ms = 2600) {

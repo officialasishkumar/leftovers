@@ -26,7 +26,7 @@ Nothing on GitHub is changed by any of this. Your choices stay in your browser.
 
 | In the fridge | On the Sprite |
 |---|---|
-| The light | The Sprite is awake. About thirty seconds after the last request it goes to sleep and the light goes off. The next request wakes it, and the little display says how long that took, timed in your browser. |
+| The light | The Sprite is awake. About thirty seconds after the last request a Sprite goes to sleep, so the page turns the light off then: that part is the page's guess. The next request wakes it, the Sprite itself reports how long it really slept, and the little display shows that and how long the wake took, timed in your browser. |
 | The ice tray in the freezer | Checkpoints of the Sprite's own disk. Freezing a box asks for one (`sprite-env checkpoints create`), at most one every ten minutes. |
 | The night round | A Sprites automation at 21:30 UTC wakes the fridge, reads its owner's repositories again, notes what turned or was touched, takes a checkpoint and lets the Sprite sleep again. |
 | No keys inside | GitHub and the model are reached through connectors at `http://sprite.internal/v1/gateway/...` with no `Authorization` header. The tokens stay in Fly.io's control plane. |

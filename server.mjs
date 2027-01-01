@@ -121,7 +121,9 @@ const safe = (s) => { try { return decodeURIComponent(s); } catch { return ''; }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://fridge');
   const ip = req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
-  house.knock();
+  // If this request is the one that woke the Sprite, say how long it had slept.
+  const slept = house.knock();
+  if (slept && cfg.onSprite) res.setHeader('X-Slept', String(slept));
 
   try {
     if (req.method === 'GET' && url.pathname === '/api/house') {
