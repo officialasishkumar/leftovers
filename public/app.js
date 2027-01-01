@@ -78,9 +78,17 @@
     const text = who.value.replace(/[^a-z\d-]/gi, '').slice(0, 39);
     if (text !== who.value) who.value = text;
     letters.className = `letters${text.length > 20 ? ' longer' : text.length > 11 ? ' long' : ''}`;
-    letters.innerHTML = text
-      ? [...text].map((ch, i) => Boxes.letter(esc(ch), i)).join('') + '<i class="caret"></i>'
-      : '<i class="caret"></i><span class="ghost">octocat</span>';
+    // Only a new letter clacks on; the ones already there stay put.
+    const have = [...letters.querySelectorAll('b')].map((b) => b.dataset.ch).join('');
+    if (text && have && text.startsWith(have) && letters.querySelector('.caret')) {
+      letters.querySelector('.caret').insertAdjacentHTML('beforebegin', [...text.slice(have.length)].map((ch, i) => Boxes.letter(esc(ch), have.length + i)).join(''));
+    } else if (text && have.startsWith(text)) {
+      [...letters.querySelectorAll('b')].slice(text.length).forEach((b) => b.remove());
+    } else {
+      letters.innerHTML = text
+        ? [...text].map((ch, i) => Boxes.letter(esc(ch), i)).join('') + '<i class="caret"></i>'
+        : '<i class="caret"></i><span class="ghost">octocat</span>';
+    }
     // once there is a name, the handle asks to be pulled
     clearTimeout(spell.nudge);
     $('pull').classList.remove('wiggle');
@@ -350,7 +358,8 @@
     $('pan').hidden = false;
     const login = fridge.owner.login;
     try {
-      const card = await ask('/api/cook', { user: login, boxes: counter.map((b) => b.name) });
+      // A card kept from an earlier visit comes back at once; let the pan steam a moment anyway.
+      const [card] = await Promise.all([ask('/api/cook', { user: login, boxes: counter.map((b) => b.name) }), new Promise((r) => setTimeout(r, 1100))]);
       serve(card);
       const m = memo.read(login);
       m.menu = [...(m.menu || []).filter((d) => d.id !== card.id), { id: card.id, dish: card.dish }];

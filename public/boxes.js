@@ -152,7 +152,7 @@
     const h = hash(ch + i);
     const tilt = ((h % 13) - 6) * 1.3;
     const lift = ((h >> 4) % 7) - 3;
-    return `<b style="--c:${PLASTIC[(h >> 2) % PLASTIC.length]};--t:${tilt}deg;--y:${lift}px">${ch === '-' ? '–' : ch}</b>`;
+    return `<b data-ch="${ch}" style="--c:${PLASTIC[(h >> 2) % PLASTIC.length]};--t:${tilt}deg;--y:${lift}px">${ch === '-' ? '–' : ch}</b>`;
   }
 
   window.Boxes = { draw, letter, hash };
