@@ -29,7 +29,7 @@ TAR="$(mktemp -t leftovers.XXXXXX).tgz"
 tar czf "$TAR" --exclude ./data --exclude ./.git --exclude ./film --exclude ./node_modules --exclude ./notes .
 fly sprites file push -o "$ORG" -s "$SPRITE" "$TAR" /tmp/leftovers.tgz
 rm -f "$TAR"
-fly sprites exec -o "$ORG" -s "$SPRITE" -- sh -lc "sudo mkdir -p $HOME_DIR && sudo chown -R sprite:sprite $HOME_DIR && tar xzf /tmp/leftovers.tgz -C $HOME_DIR && mkdir -p $HOME_DIR/data && node --version"
+fly sprites exec -o "$ORG" -s "$SPRITE" --timeout 5m -- sh -lc "sudo mkdir -p $HOME_DIR && sudo chown -R sprite:sprite $HOME_DIR && tar xzf /tmp/leftovers.tgz -C $HOME_DIR && mkdir -p $HOME_DIR/data && (node --version || (curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs && node --version))"
 
 say "registering the web server"
 fly sprites services register -o "$ORG" "$SPRITE" http --port 8080 --restart always --cwd "$HOME_DIR" \
