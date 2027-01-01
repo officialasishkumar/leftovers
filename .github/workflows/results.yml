@@ -1,0 +1,72 @@
+name: results watch
+
+# Tells the owner when the fridge has closed itself (lib/results.mjs).
+# It holds no Fly.io token and stops nothing. The Sprite decides for itself
+# whether the contest's results are published; this asks it to look now and,
+# once the live address answers "Closed", opens one issue in this repository.
+
+on:
+  schedule:
+    - cron: '30 3 4-20 1 *'        # 09:00 IST, 4 to 20 January
+  workflow_dispatch:
+    inputs:
+      pretend:
+        description: 'Show the issue it would open, from a made-up answer. Opens nothing.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Has the fridge closed itself?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITE: https://leftovers-63jz.sprites.app
+          PRETEND: ${{ inputs.pretend }}
+        run: |
+          set -u
+          if [ "$(date -u +%Y)" != "2027" ]; then echo "not 2027: nothing to do"; exit 0; fi
+          if [ "$PRETEND" = "true" ]; then
+            echo '{"closed":true,"at":0,"source":"https://example.org/made-up","quote":"First place goes to @nobody for FridgeBot.","winners":["FridgeBot"]}' > closed.json
+            code=410
+          else
+            already=$(gh issue list -R "$REPO" --state all --search 'in:title "Hack-mas results"' --json number --jq 'length')
+            if [ "$already" != "0" ]; then echo "already reported"; exit 0; fi
+            # Ask the fridge to look now. It closes on its own evidence only.
+            curl -s -m 90 -X POST "$SITE/api/results" -o looked.json -w 'asked it to look: %{http_code}\n' || true
+            head -c 400 looked.json 2>/dev/null || true; echo
+            code=$(curl -s -m 60 -o closed.json -w '%{http_code}' "$SITE/api/closed" || true)
+          fi
+          echo "the live address answers: ${code:-nothing}"
+          if [ "${code:-}" != "410" ]; then echo "still open, or not reachable: nothing to report"; exit 0; fi
+          # What the fridge read is somebody else's text: keep it short, plain, and mention nobody.
+          clean() { jq -r "$1" closed.json | tr -d '\r' | tr '\n' ' ' | sed 's/@/(at)/g; s/[<>`]//g' | cut -c1-400; }
+          quote=$(clean '.quote // ""')
+          source=$(clean '.source // ""')
+          winners=$(clean '(.winners // []) | join(", ")')
+          if printf '%s %s' "$quote" "$winners" | grep -qi 'leftovers'; then named='Leftovers is named in that line.'; else named='Leftovers is not named in that line.'; fi
+          {
+            echo "$(date -u '+%d %B %Y, %H:%M UTC')"
+            echo
+            echo "The fridge read this on $source and closed itself:"
+            echo
+            echo "> $quote"
+            echo
+            echo "Named there: $winners. $named"
+            echo
+            echo "The live address now answers 410 Closed. Nothing is read or cooked any more."
+            echo
+            echo "To open it again, on the Sprite: delete /home/sprite/leftovers/data/house/closed.json and restart the http service."
+            echo
+            echo "Still to do by hand: the Fly.io clean-up (say \"cancel fly\")."
+          } > body.md
+          cat body.md
+          if [ "$PRETEND" = "true" ]; then echo "(pretend run: no issue opened)"; exit 0; fi
+          gh issue create -R "$REPO" --title "Hack-mas results are out: the fridge closed itself" --body-file body.md

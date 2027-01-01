@@ -136,6 +136,8 @@ const safe = (s) => { try { return decodeURIComponent(s); } catch { return ''; }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://fridge');
   if (closed && url.pathname !== '/healthz') {
+    // a program asking gets the reason; a person gets the page
+    if (url.pathname.startsWith('/api/')) return send(res, 410, { closed: true, at: closed.at, source: closed.source, quote: closed.quote, winners: closed.winners }, { 'Cache-Control': 'no-store' });
     res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     return res.end(CLOSED);
   }
@@ -156,6 +158,8 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 200, looked, { 'Cache-Control': 'no-store' });
     }
+
+    if (req.method === 'GET' && url.pathname === '/api/closed') return send(res, 200, { closed: false }, { 'Cache-Control': 'no-store' });
 
     if (req.method === 'GET' && url.pathname === '/api/house') {
       return send(res, 200, await house.report(), { 'Cache-Control': 'no-store' });
