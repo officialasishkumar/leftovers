@@ -6,9 +6,10 @@
 # What it does, in order: makes the Sprite if there is none, copies this folder
 # in, registers the web server as the Sprite's "http" service, opens its URL to
 # the public, caps what the Sprite may spend, and sets the night round.
-# Connectors (GitHub, and a model through OpenRouter) are added once in the
-# Fly.io dashboard and granted to Sprites whose name starts with "leftovers".
+# Connectors (GitHub, and a model: Gemini, OpenRouter or both) are added once in
+# the Fly.io dashboard and granted to Sprites whose name starts with "leftovers".
 set -eu
+export COPYFILE_DISABLE=1   # macOS: keep resource forks out of the tarball
 
 ORG="${FLY_ORG:?set FLY_ORG to your Fly.io organization slug}"
 SPRITE="${SPRITE:-leftovers}"
@@ -34,6 +35,9 @@ fly sprites exec -o "$ORG" -s "$SPRITE" --timeout 5m -- sh -lc "sudo mkdir -p $H
 say "registering the web server"
 fly sprites services register -o "$ORG" "$SPRITE" http --port 8080 --restart always --cwd "$HOME_DIR" \
   -e "LEFTOVERS_OWNER=$OWNER" -e "LEFTOVERS_MODEL_EFFORT=low" -- node server.mjs
+
+say "restarting it on the new code"
+fly sprites exec -o "$ORG" -s "$SPRITE" -- sprite-env services restart http >/dev/null
 
 say "opening the URL to everyone"
 fly sprites config update -o "$ORG" "$SPRITE" --url-auth public

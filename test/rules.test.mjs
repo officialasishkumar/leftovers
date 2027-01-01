@@ -186,6 +186,17 @@ test('a busy model is passed over, rested, and costs nothing', async (t) => {
   assert.deepEqual(p.seen, ['first', 'second', 'second'], 'the busy model is left alone for a while');
 });
 
+test('when every model is busy the cook waits and asks again, inside the time given', async (t) => {
+  let n = 0;
+  const p = await provider({ get only() { n += 1; return n < 2 ? 429 : '{"ok": "second knock"}'; }, other: 429 });
+  t.after(p.close);
+  const m = makeModel({ base: p.base, provider: 'openrouter', name: 'only,other' }, await makeBudget({ hour: 10, day: 10 }));
+  const began = Date.now();
+  assert.equal(await m.json('s', 'u', { within: 4000 }), null, 'no time to wait for a rested model');
+  assert.ok(Date.now() - began < 2000);
+  assert.deepEqual(await m.json('s', 'u', { within: 15000 }), { ok: 'second knock' });
+});
+
 test('a second connector answers when the first cannot', async (t) => {
   const gem = await provider({ 'gemini-flash-lite-latest': 503, 'gemini-3.1-flash-lite': 503 });
   const open = await provider({ 'google/gemma-4-31b-it:free': '{"ok": "free"}' });
