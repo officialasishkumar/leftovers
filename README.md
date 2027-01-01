@@ -35,6 +35,7 @@ Nothing on GitHub is changed by any of this. Your choices stay in your browser.
 | No keys inside | GitHub and the model are reached through connectors at `http://sprite.internal/v1/gateway/...` with no `Authorization` header. The tokens stay in Fly.io's control plane. Both connectors are granted only to Sprites whose name starts with `leftovers`. |
 | GitHub, read only | The GitHub connector was authorised with the `read:user` scope alone, so it can read public data and nothing private, and it cannot write. The gateway forwards only `/users/*`, `/repos/*`, `/orgs/*` and `/rate_limit`; anything else gets a 403. |
 | The cook costs nothing | The model comes through Fly.io's own OpenRouter connector, limited to `/v1/chat/completions` and `/v1/models`. The connector holds no credits, so only OpenRouter's free models can answer. |
+| It unplugs itself | From 4 January the night round also reads Fly.io's Hack-mas page and blog. When a line that was not there before names the winners, and the cook can quote it word for word, the fridge closes: every address answers "Closed" and nothing is read or cooked any more (`lib/results.mjs`). A date passing, a page it cannot read or a model that does not answer never closes it. |
 | The plate (press the little display on the freezer door) | These facts as they are right now: which Sprite, which connectors, which model last answered, last sleep, checkpoints, last night round. |
 
 Measured on the live Sprite on 1 January 2027: left alone for 75 seconds it had slept 50, and the request that woke it was answered in 3.7 seconds. The remarks for fly.io's own fridge took 7 and 10 seconds, a recipe card between 6 and 13. The night round, started by the automation, re-read 22 boxes, cooked one card and froze checkpoint v5.
@@ -54,7 +55,7 @@ Node 20 or later. No dependencies.
 
 ```sh
 git clone https://github.com/officialasishkumar/leftovers && cd leftovers
-npm test                       # 23 tests, no network
+npm test                       # 26 tests, no network
 npm run dev                    # http://localhost:8080, using your own `gh` login for GitHub
 FLY_ORG=your-org sh scripts/deploy.sh   # put it on a Sprite
 ```
@@ -71,7 +72,8 @@ On a Sprite, add the GitHub and OpenRouter connectors once and grant them to Spr
 - A recipe is advice from a model that has not read the code.
 - `lib/taste.mjs` fetches a repository and checks whether it still builds, without running anything the repository wrote. On five real repositories it took between 12 and 84 seconds each, so the page never waits for it. The night round can ask a second Sprite to do it (`taster.mjs`, `scripts/deploy-taster.sh`); that second Sprite was not deployed for this entry, so nothing is tasted on the live one.
 - The free models are slower than a paid one and sometimes all busy at once. Then you see the plain labels.
-- Checked by 23 tests, by use on the live Sprite, and by four first-look passes from AI helpers shown only screenshots. No person outside the build had tried it when this was written.
+- The self-closing was run on the Sprite in look-only mode: with today's pages it stays open, and with a made-up page that names winners it says it would close. It has not met a real results page yet.
+- Checked by 26 tests, by use on the live Sprite, and by four first-look passes from AI helpers shown only screenshots. No person outside the build had tried it when this was written.
 
 ## Credits
 
