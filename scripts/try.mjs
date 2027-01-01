@@ -24,5 +24,5 @@ for (const [shelf, items] of Object.entries(f.shelves)) {
   console.log(`-- ${shelf}`);
   for (const i of items) console.log(`   ${i.container.padEnd(9)} ${i.name.padEnd(28)} ${String(i.commits).padStart(5)}c fill${i.fill} ${i.age.padEnd(9)} ★${i.stars}  | ${s.sniff[i.name]}  | last: ${i.lastWords}`);
 }
-if (verb === 'cook') console.log(JSON.stringify(await fridges.cook(login, arg.split(',')), null, 1));
+if (verb === 'cook') { const t = Date.now(); console.log(JSON.stringify(await fridges.cook(login, arg.split(',')), null, 1)); console.log(`cook ${Date.now() - t} ms via ${model.stats.last} ${JSON.stringify(model.stats)}`); }
 if (verb === 'bin') console.log(JSON.stringify(await fridges.bin(login, arg), null, 1));
