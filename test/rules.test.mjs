@@ -120,6 +120,17 @@ test('a remark that only repeats the commit message is dropped', async () => {
   assert.equal(out.sniff.a, 'A good portion, growing a coat.');
 });
 
+test('the count on the note is written by code, never by the model', async () => {
+  const items = [{ name: 'a', state: 'good', fill: 2, commits: 5 }];
+  const me = { name: 'Me', kind: 'person' };
+  const one = await sniffAll(fake({ verdict: 'sitting in the dark.', sniff: {} }), me, items, { boxes: 123, good: 4 });
+  assert.equal(one.verdict, '123 projects sitting in the dark.');
+  const echoed = await sniffAll(fake({ verdict: '123 projects and a smell.', sniff: {} }), me, items, { boxes: 123, good: 4 });
+  assert.equal(echoed.verdict, '123 projects and a smell.');
+  const wrong = await sniffAll(fake({ verdict: 'ninety nine and 7 more.', sniff: {} }), me, items, { boxes: 123, good: 4 });
+  assert.equal(wrong.verdict, '123 projects in here. 4 still good.');
+});
+
 test('a model with no address answers nothing and spends nothing', async () => {
   const m = makeModel({ base: '', provider: '' }, makeBudget(1, 1));
   assert.equal(await m.json('s', 'u'), null);

@@ -84,6 +84,7 @@
     // once there is a name, the handle asks to be pulled
     clearTimeout(spell.nudge);
     $('pull').classList.remove('wiggle');
+    $('go').classList.toggle('ready', Boolean(text));
     if (text) spell.nudge = setTimeout(() => $('pull').classList.add('wiggle'), 700);
   }
 
@@ -223,10 +224,15 @@
     tray();
   }
 
+  let picked = false;     // until the first box is lifted, the fridge says how
   function verdict() {
     const note = $('verdict');
     const boxes = fridge.counts.boxes;
-    note.textContent = words?.verdict || (boxes ? `${boxes} boxes.` : 'Nothing left over. Suspicious.');
+    note.textContent = words?.verdict || (boxes ? `${boxes} projects in here.` : 'Nothing left over. Suspicious.');
+    if (boxes && !picked) {
+      note.insertAdjacentHTML('beforeend', '<small>pick one up</small>');
+      document.querySelector('#inside .item')?.classList.add('ask');
+    }
     note.hidden = false;
   }
 
@@ -242,6 +248,11 @@
   function pick(name) {
     held = all().find((b) => b.name === name);
     if (!held) return;
+    if (!picked) {
+      picked = true;
+      $('verdict').querySelector('small')?.remove();
+      document.querySelector('.item.ask')?.classList.remove('ask');
+    }
     showHeld();
     if (!$('hand').open) $('hand').showModal();
   }
@@ -254,7 +265,7 @@
     const bits = [];
     if (held.commits != null) bits.push(`<span>${held.commits} commit${held.commits === 1 ? '' : 's'}</span>`);
     bits.push(`<span>untouched ${esc(held.age)}</span>`);
-    if (held.language) bits.push(`<span>${esc(held.language)}</span>`);
+    if (held.language) bits.push(`<span>in ${esc(held.language)}</span>`);
     if (held.lastWords) bits.push(`<span>last: <q>${esc(held.lastWords.slice(0, 40))}</q></span>`);
     $('facts').innerHTML = bits.join('');
     $('out').href = held.url;

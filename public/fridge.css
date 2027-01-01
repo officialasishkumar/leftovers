@@ -175,6 +175,9 @@ button { font: inherit; color: inherit; }
 .note.pitch::before { content: ''; position: absolute; left: 50%; top: -.5em; width: 1.35em; height: 1.35em; translate: -50% 0; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ff9b8e, #d8402e 60%, #a32717); box-shadow: 0 2px 3px rgba(0,0,0,.35); }
 .note.verdict { left: 8%; bottom: 8%; max-width: 56%; rotate: -2.5deg; background: #ffd0dc; font-size: 1.3em; animation: drop .5s backwards; }
+.note.verdict small { display: block; margin-top: .2em; font-size: .82em; color: #a3273a; }
+.item.ask .ware { animation: ask 1.6s ease-in-out 1.2s infinite; transform-origin: 50% 100%; }
+@keyframes ask { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-9%) rotate(-4deg); } 82% { transform: translateY(-3%) rotate(3deg); } 92% { transform: translateY(-5%) rotate(-1deg); } }
 .dymo.owner { left: auto; right: 5.5%; top: auto; bottom: 9%; rotate: 2deg; max-width: 31%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: drop .5s backwards; }
 .note.menu { left: 10%; bottom: 7%; width: 56%; rotate: 2.5deg; background: #d6ecff; font-size: 1.08em; }
 .note.menu b { display: block; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
@@ -228,12 +231,14 @@ button { font: inherit; color: inherit; }
 /* the name, in plastic letters */
 .dymo { position: absolute; left: 9%; top: 31.5%; z-index: 2; padding: .34em .7em .22em; rotate: -1.5deg; border-radius: 2px; background: #1b1b1d; color: #f3f3ef;
   font: 400 .84em/1 'Special Elite', ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; box-shadow: 0 1px 2px rgba(0,0,0,.4); text-shadow: 0 1px 0 #000; }
-.letters { position: absolute; left: 7%; right: 17%; top: 34.5%; min-height: 15.5%; padding: .42em .3em .2em; display: flex; flex-wrap: wrap; align-content: center; gap: .06em .05em;
+.letters { position: absolute; left: 7%; right: 17%; top: 34.5%; min-height: 15.5%; padding: .42em 2.4em .2em .3em; display: flex; flex-wrap: wrap; align-content: center; gap: .06em .05em;
   border-radius: .16em; background: linear-gradient(180deg, #ffffff, #f3f7f6); box-shadow: inset 0 0 0 2px #fff, inset 0 2px 5px rgba(40,80,70,.22), 0 0 0 3px #cfd9d6, 2px 4px 6px rgba(20,50,40,.28);
   font: 600 2.75em/1.02 Fredoka, ui-rounded, sans-serif; text-transform: uppercase; cursor: text; transition: box-shadow .15s; }
 .face:focus-within .letters { box-shadow: inset 0 0 0 2px #fff, inset 0 2px 5px rgba(40,80,70,.22), 0 0 0 3px #3f8fd0, 2px 4px 6px rgba(20,50,40,.28); }
-.letters .ghost { color: transparent; -webkit-text-stroke: 1.5px #c3cfcc; letter-spacing: .02em; }
-.letters.long { font-size: 2em; } .letters.longer { font-size: 1.5em; }
+.letters .ghost { color: transparent; -webkit-text-stroke: 1.5px #c3cfcc; letter-spacing: .02em; font-size: .74em; white-space: nowrap; }
+.letters:has(.ghost) { flex-wrap: nowrap; align-items: center; }
+.letters { --pad: 2.4em; }
+.letters.long { font-size: 1.8em; padding-right: 3.6em; } .letters.longer { font-size: 1.3em; padding-right: 5em; }
 .letters b { display: inline-block; color: var(--c); rotate: var(--t); translate: 0 var(--y);
   text-shadow: 0 1px 0 rgba(255,255,255,.55) inset, 1px 2px 0 color-mix(in srgb, var(--c) 62%, #000), 2px 4px 3px rgba(20,50,40,.3); animation: clack .16s ease-out; }
 @keyframes clack { from { scale: 1.5; opacity: .2; } }
@@ -242,6 +247,16 @@ button { font: inherit; color: inherit; }
 .letters.fall b { animation: fall .7s ease-in forwards; animation-delay: calc(var(--n) * 30ms); }
 @keyframes fall { to { translate: 0 900%; rotate: 70deg; opacity: 0; } }
 #who { position: absolute; left: 7%; right: 17%; top: 34.5%; height: 16%; opacity: 0; border: 0; background: none; font-size: 16px; cursor: text; }
+
+/* the magnet that opens the door */
+.go { position: absolute; right: 18.5%; top: 37.1%; z-index: 3; width: 17%; aspect-ratio: 1; border: 0; border-radius: 50%; cursor: pointer; color: #fff;
+  background: radial-gradient(circle at 34% 28%, #ff8f7f, #dc3f2c 58%, #a92817); box-shadow: 0 0 0 calc(var(--w) * .006) rgba(255,255,255,.55) inset, 0 calc(var(--w) * .008) 0 #7d1c10, 0 calc(var(--w) * .016) calc(var(--w) * .02) rgba(20,50,40,.4);
+  font: 600 1.32em/1 Fredoka, sans-serif; letter-spacing: .02em; transition: translate .12s, box-shadow .12s, scale .15s; }
+.go:hover { scale: 1.06; }
+.go:active { translate: 0 calc(var(--w) * .006); box-shadow: 0 0 0 calc(var(--w) * .006) rgba(255,255,255,.55) inset, 0 calc(var(--w) * .002) 0 #7d1c10; }
+.go:focus-visible { outline: 3px solid #1f6feb; outline-offset: 3px; }
+.go.ready { animation: ready 1.3s ease-in-out infinite; }
+@keyframes ready { 50% { scale: 1.1; } }
 
 /* snapshots of other fridges */
 .snaps { position: absolute; left: 9%; bottom: 6.5%; display: flex; gap: 6%; width: 64%; }
@@ -318,14 +333,15 @@ dialog[open] { animation: come .28s cubic-bezier(.3,1.4,.5,1); }
 .facts span { padding: .5em .7em .4em; border-radius: 4px; background: #efe9d8; }
 .facts q { quotes: '“' '”'; font-style: normal; }
 .fates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.fates button { display: grid; justify-items: center; gap: 4px; padding: 12px 6px 10px; border: 0; border-radius: 16px; cursor: pointer; font: 600 1.02rem/1 Fredoka, sans-serif; letter-spacing: .01em; transition: translate .12s, box-shadow .12s; }
+.fates small { font: 400 .78rem/1 'Special Elite', monospace; letter-spacing: .02em; opacity: .8; }
+.fates button { display: grid; justify-items: center; gap: 4px; padding: 12px 6px 11px; border: 0; border-radius: 16px; cursor: pointer; font: 600 1.02rem/1 Fredoka, sans-serif; letter-spacing: .01em; transition: translate .12s, box-shadow .12s; }
 .fates svg { width: 40px; height: 40px; fill: currentColor; }
 .fates [data-fate='cook'] { background: #ffd9c7; color: #a32e0c; box-shadow: 0 4px 0 #e9a98b; }
 .fates [data-fate='keep'] { background: #d3ecfb; color: #1c5b86; box-shadow: 0 4px 0 #9ccbe8; }
 .fates [data-fate='bin'] { background: #e4e6e2; color: #3d4540; box-shadow: 0 4px 0 #b7bbb4; }
 .fates button:hover { translate: 0 -2px; } .fates button:active { translate: 0 3px; box-shadow: 0 1px 0 rgba(0,0,0,.2); }
 .fates button:focus-visible, .out:focus-visible, .act:focus-visible, .x:focus-visible, .knob:focus-visible, .shut:focus-visible, .behind:focus-visible { outline: 3px solid #1f6feb; outline-offset: 3px; }
-.foot { margin: 14px 0 0; font: 400 .8rem/1.3 'Special Elite', monospace; color: #6a6356; }
+.foot { margin: 16px 0 0; font: 400 .86rem/1.3 'Special Elite', monospace; color: #4f493e; }
 .out { color: inherit; text-decoration: none; border-bottom: 1px dashed currentColor; }
 
 /* the recipe card */
