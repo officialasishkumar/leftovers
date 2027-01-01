@@ -143,6 +143,8 @@ test('the count on the note is written by code, never by the model', async () =>
   assert.equal(echoed.verdict, '123 projects and a smell.');
   const wrong = await sniffAll(fake({ verdict: 'ninety nine and 7 more.', sniff: {} }), me, items, { boxes: 123, good: 4 });
   assert.equal(wrong.verdict, '123 projects, most still good.');
+  const listed = await sniffAll(fake({ verdict: 'most left to gather frost.', sniff: {} }), me, items, { boxes: 83, good: 4 });
+  assert.equal(listed.verdict, '83 projects, most left to gather frost.');
   const where = await sniffAll(fake({ verdict: 'waiting on the bottom shelf.', sniff: {} }), me, items, { boxes: 10, good: 1, fossil: 7 });
   assert.equal(where.verdict, '10 projects, most left over 3 years.');
 });
