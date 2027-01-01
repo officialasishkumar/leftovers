@@ -85,26 +85,38 @@ async function main() {
   await fridges.sniff(owner);
   const changed = changes(before, after);
 
+  // The night is long: a checkpoint or a recipe that fails is tried again a little later.
+  const again = async (times, gap, job) => {
+    for (let i = 0; i < times; i += 1) {
+      const out = await job();
+      if (out) return out;
+      if (i < times - 1) await new Promise((r) => setTimeout(r, gap));
+    }
+    return null;
+  };
+
   let frozen = '';
   if (cfg.onSprite) {
-    try {
-      const { stdout } = await run('sprite-env', ['checkpoint', 'create', '--comment', 'leftovers: night round'], { timeout: 60000 });
-      frozen = frozenId(stdout);
-      if (frozen) {
-        house.freezer = [{ id: frozen, at: Date.now() }, ...(house.freezer || [])].slice(0, 12);
-        await store.write('house', 'state', house);
+    frozen = (await again(3, 8000, async () => {
+      try {
+        const { stdout } = await run('sprite-env', ['checkpoint', 'create', '--comment', 'leftovers: night round'], { timeout: 60000 });
+        return frozenId(stdout);
+      } catch (err) {
+        console.log('no checkpoint:', String(err.message || err).replace(/\s+/g, ' ').slice(0, 160));
+        return '';
       }
-    } catch (err) {
-      console.log('no checkpoint:', String(err.message || err).slice(0, 120));
-    }
+    })) || '';
   }
 
   // Nobody asked: the cook tries two of the owner's boxes together and leaves the card out.
   let special = null;
   const pair = pickSpecial(after, Math.floor(Date.now() / 86400000));
   if (pair.length) {
-    const card = await fridges.cook(owner, pair);
-    if (card && !card.error) special = { id: card.id, dish: card.dish, boxes: card.boxes.map((b) => b.name) };
+    const card = await again(3, 12000, async () => {
+      const made = await fridges.cook(owner, pair);
+      return made && !made.error ? made : null;
+    });
+    if (card) special = { id: card.id, dish: card.dish, boxes: card.boxes.map((b) => b.name) };
   }
 
   // Taste up to three boxes that have not been tasted this week, oldest tasting first.
