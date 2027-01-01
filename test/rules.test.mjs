@@ -151,6 +151,7 @@ test('the night round notes what moved', () => {
   assert.deepEqual(moved, [{ box: 'b', what: 'touched' }, { box: 'a', what: 'turning' }, { box: 'd', what: 'new' }]);
   assert.equal(line('me', after, moved, 'v7'), 'checked 4 boxes · 1 turned · 1 touched · froze v7');
   assert.equal(line('me', after, [], ''), 'checked 4 boxes · nothing moved');
+  assert.equal(line('me', after, [], 'v2', 3), 'checked 4 boxes · nothing moved · tasted 3 · froze v2');
 });
 
 test('tonight\'s special picks two different boxes and changes with the day', () => {

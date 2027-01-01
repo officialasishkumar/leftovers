@@ -340,6 +340,9 @@ dialog[open] { animation: come .28s cubic-bezier(.3,1.4,.5,1); }
 .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 16px; font: 400 .8rem/1 'Special Elite', monospace; letter-spacing: .03em; }
 .facts span { padding: .5em .7em .4em; border-radius: 4px; background: #efe9d8; }
 .facts q { quotes: '“' '”'; font-style: normal; }
+.facts .tasted { background: #e7e4d6; border-left: 4px solid #9aa39a; }
+.facts .tasted.good { background: #dff0dc; border-left-color: #4fae5b; }
+.facts .tasted.off { background: #f6dcd6; border-left-color: #d8402e; }
 .fates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .fates small { font: 400 .74rem/1.15 'Special Elite', monospace; letter-spacing: .01em; opacity: .85; text-wrap: balance; }
 .fates button { display: grid; justify-items: center; gap: 4px; padding: 12px 6px 11px; border: 0; border-radius: 16px; cursor: pointer; font: 600 1.02rem/1 Fredoka, sans-serif; letter-spacing: .01em; transition: translate .12s, box-shadow .12s; }

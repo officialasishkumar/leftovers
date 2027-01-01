@@ -40,13 +40,29 @@ export function pickSpecial(fridge, day) {
   return [a.name, b.name];
 }
 
-export function line(owner, fridge, changed, frozen) {
+// Ask the taster whether a box still holds together. On a Sprite the taster is
+// another Sprite, reached over the private network; on a laptop it runs here.
+async function tasteOne(box, cfg) {
+  const url = process.env.LEFTOVERS_TASTER || '';
+  const ask = { full: box.full, branch: box.branch, sizeKb: box.size };
+  if (url) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask), signal: AbortSignal.timeout(170000) });
+    if (!res.ok) throw new Error(`taster said ${res.status}`);
+    return res.json();
+  }
+  if (cfg.onSprite) return null;                 // never taste on the fridge's own Sprite
+  const { taste } = await import('./lib/taste.mjs');
+  return taste(ask.full, ask);
+}
+
+export function line(owner, fridge, changed, frozen, tasted = 0) {
   const bits = [`checked ${fridge.counts.boxes} boxes`];
   const turned = changed.filter((c) => ORDER.includes(c.what)).length;
   const touched = changed.filter((c) => c.what === 'touched').length;
   if (turned) bits.push(`${turned} turned`);
   if (touched) bits.push(`${touched} touched`);
   if (!turned && !touched) bits.push('nothing moved');
+  if (tasted) bits.push(`tasted ${tasted}`);
   if (frozen) bits.push(`froze ${frozen}`);
   return bits.join(' · ');
 }
@@ -90,7 +106,27 @@ async function main() {
     if (card && !card.error) special = { id: card.id, dish: card.dish, boxes: card.boxes.map((b) => b.name) };
   }
 
-  const note = { at: Date.now(), owner, changed: changed.slice(0, 12), frozen, special, line: line(owner, after, changed, frozen) };
+  // Taste up to three boxes that have not been tasted this week, oldest tasting first.
+  let tasted = 0;
+  const week = 7 * 86400000;
+  const fresh = await store.read('fridges', owner.toLowerCase());
+  const due = Object.values(fresh.shelves).flat()
+    .filter((b) => !b.empty && b.state !== 'frozen' && (!b.tasted || Date.now() - b.tasted.at > week))
+    .sort((a, b) => (a.tasted?.at || 0) - (b.tasted?.at || 0))
+    .slice(0, Number(process.env.LEFTOVERS_TASTES || 3));
+  for (const box of due) {
+    try {
+      const out = await tasteOne(box, cfg);
+      if (!out || out.error) continue;
+      box.tasted = { at: Date.now(), good: out.good, line: out.line, kind: out.kind, facts: (out.facts || []).slice(0, 4) };
+      tasted += 1;
+    } catch (err) {
+      console.log(`could not taste ${box.name}:`, String(err.message || err).slice(0, 120));
+    }
+  }
+  if (tasted) await store.write('fridges', owner.toLowerCase(), fresh);
+
+  const note = { at: Date.now(), owner, changed: changed.slice(0, 12), frozen, special, tasted, line: line(owner, after, changed, frozen, tasted) };
   await store.write('house', 'night', note);
   console.log(note.line);
 }

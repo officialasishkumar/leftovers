@@ -307,6 +307,8 @@
     bits.push(`<span>untouched ${esc(held.age)}</span>`);
     if (held.language) bits.push(`<span>in ${esc(held.language)}</span>`);
     if (held.lastWords) bits.push(`<span>last: <q>${esc(short(held.lastWords, 42))}</q></span>`);
+    // the taster's word, when it has tried this one on its own Sprite
+    if (held.tasted) bits.push(`<span class="tasted ${held.tasted.good === true ? 'good' : held.tasted.good === false ? 'off' : ''}">tasted ${span((Date.now() - held.tasted.at) / 1000)} ago: ${esc(held.tasted.line)}</span>`);
     $('facts').innerHTML = bits.join('');
     $('out').href = held.url;
     const onCounter = counter.some((b) => b.name === held.name);
