@@ -10,8 +10,8 @@
 
   // Fridges worth a look before you open your own.
   const SNAPS = [
-    { login: 'superfly', label: 'fly.io', img: 'https://avatars.githubusercontent.com/u/22525303?v=4&s=160', r: -5, m1: '#c9b6ff', m2: '#7a55d6' },
-    { login: 'officialasishkumar', label: 'asish', img: 'https://avatars.githubusercontent.com/u/87874775?v=4&s=160', r: 4, m1: '#ffe28a', m2: '#e0a21b' },
+    { login: 'superfly', label: 'fly.io’s', img: 'https://avatars.githubusercontent.com/u/22525303?v=4&s=160', r: -5, m1: '#c9b6ff', m2: '#7a55d6' },
+    { login: 'officialasishkumar', label: 'asish’s', img: 'https://avatars.githubusercontent.com/u/87874775?v=4&s=160', r: 4, m1: '#ffe28a', m2: '#e0a21b' },
   ];
 
   let fridge = null;      // what the server read
@@ -80,7 +80,7 @@
     letters.className = `letters${text.length > 20 ? ' longer' : text.length > 11 ? ' long' : ''}`;
     letters.innerHTML = text
       ? [...text].map((ch, i) => Boxes.letter(esc(ch), i)).join('') + '<i class="caret"></i>'
-      : '<i class="caret"></i><span class="ghost">your name</span>';
+      : '<i class="caret"></i><span class="ghost">octocat</span>';
     // once there is a name, the handle asks to be pulled
     clearTimeout(spell.nudge);
     $('pull').classList.remove('wiggle');
@@ -151,6 +151,7 @@
     $('shut').hidden = true;
     $('verdict').hidden = true;
     $('owner').hidden = true;
+    $('frozenTag').hidden = true;
     $('bin').hidden = true;
     $('counter').hidden = true;
     counter = [];
@@ -215,8 +216,9 @@
     // the freezer: what GitHub calls archived, and what you put there yourself
     const kept = all().filter((b) => (m.keep || []).includes(b.name)).map((b) => ({ ...b, state: 'frozen' }));
     $('frozenRow').innerHTML = [...kept, ...fridge.shelves.frozen].slice(0, 4).map((b, n) => boxButton(b, n)).join('');
-    // the door rack: what is still on the go, as bottles
-    $('rack').innerHTML = (fridge.stove || []).map((s, n) => boxButton({ name: s.name, container: 'bottle', state: 'warm', fill: 4, language: '', age: 'days' }, n)).join('');
+    const frozen = kept.length + fridge.counts.frozen;
+    $('frozenTag').textContent = `${frozen} frozen`;
+    $('frozenTag').hidden = frozen === 0;
     $('binCount').textContent = (m.bin || []).length || '';
     $('verdict').hidden = true;
     $('owner').textContent = fridge.owner.login;
@@ -240,6 +242,8 @@
 
   function tray() {
     const cubes = (house?.freezer || []).slice(0, 6);
+    // Off a Sprite there are no checkpoints, so there is no ice tray either.
+    if (!house?.sprite && !cubes.length) { $('tray').innerHTML = ''; return; }
     $('tray').innerHTML = Array.from({ length: 6 }, (_, n) => cubes[n]
       ? `<span class="cube" title="Checkpoint ${esc(cubes[n].id)}">${esc(cubes[n].id)}</span>` : '<span class="cube empty"></span>').join('');
   }
@@ -377,7 +381,7 @@
       </ol>
       ${card.skip ? `<p><mark class="skip">skip</mark>${esc(card.skip)}</p>` : ''}
       <div class="acts">
-        <a class="act go" href="${esc(issue)}" target="_blank" rel="noopener">Pin to GitHub</a>
+        <a class="act pin" href="${esc(issue)}" target="_blank" rel="noopener">Pin to GitHub</a>
         <button class="act copy" type="button" id="copy">Copy</button>
       </div>`;
     $('copy').onclick = async () => {
@@ -433,6 +437,7 @@
   $('shut').addEventListener('click', shut);
   $('led').addEventListener('click', plate);
   $('freezerPull').addEventListener('click', () => { kitchen.dataset.freezer = 'open'; });
+  $('frozenTag').addEventListener('click', () => { kitchen.dataset.freezer = 'open'; });
   $('freezerInside').addEventListener('click', (e) => { if (!e.target.closest('.item')) kitchen.dataset.freezer = 'shut'; });
   $('cook').addEventListener('click', cook);
   $('board').addEventListener('click', (e) => { const b = e.target.closest('.item'); if (b) putBack(b.dataset.box); });
