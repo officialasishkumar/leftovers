@@ -134,6 +134,15 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, fridge, { 'Cache-Control': 'no-store' });
     }
 
+    const back = /^\/api\/fridge\/([^/]+)\/behind\/(good|turning|fuzzy|fossil|frozen)$/.exec(url.pathname);
+    if (req.method === 'POST' && back) {
+      const login = decodeURIComponent(back[1]);
+      if (!validLogin(login)) return send(res, 404, { error: 'nobody' });
+      if (!allowed(ip, 'reach', 12)) return send(res, 429, { error: 'slow' });
+      const more = await fridges.reach(login, back[2]);
+      return more ? send(res, 200, more) : send(res, 404, { error: 'closed' });
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/cook') {
       if (!allowed(ip, 'cook', 8)) return send(res, 429, { error: 'slow' });
       const { user, boxes } = await body(req);
@@ -161,7 +170,8 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/healthz') return send(res, 200, 'cold');
     if (url.pathname.startsWith('/assets/') || /\.(css|js|svg|png|jpg|webp|woff2|ico|txt|mp4)$/.test(url.pathname)) {
-      return file(res, url.pathname.slice(1));
+      // Fonts never change; the page's own code is checked again on every visit.
+      return file(res, url.pathname.slice(1), url.pathname.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache');
     }
     // Anything else is a fridge's own address: /torvalds opens that door.
     return file(res, 'index.html', 'no-cache');

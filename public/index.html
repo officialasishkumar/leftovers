@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leftovers</title>
+<meta name="description" content="A fridge for your half-finished side projects. Open the door and see what you can still make.">
+<meta property="og:title" content="Leftovers">
+<meta property="og:description" content="A fridge for your half-finished side projects.">
+<meta property="og:image" content="/assets/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3d98b">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/Kalam-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Fredoka-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fridge.css?v=4">
+</head>
+<body>
+<main class="kitchen" id="kitchen" data-door="shut" data-freezer="shut">
+
+  <section class="fridge" id="fridge" aria-label="Fridge">
+
+    <!-- the freezer compartment, on top -->
+    <div class="box freezer">
+      <div class="inside" id="freezerInside">
+        <div class="tray" id="tray" aria-label="Ice tray"></div>
+        <div class="row" id="frozenRow"></div>
+      </div>
+      <div class="door" id="freezerDoor">
+        <div class="face">
+          <div class="badge" aria-hidden="true">Leftovers</div>
+          <button class="led" id="led" type="button" aria-label="About this fridge"><i></i><span id="ledText">cold</span></button>
+          <button class="pull small" id="freezerPull" type="button" aria-label="Open the freezer"><i></i></button>
+          <p class="note verdict" id="verdict" hidden></p>
+          <span class="dymo owner" id="owner" hidden></span>
+        </div>
+        <div class="back"></div>
+      </div>
+    </div>
+
+    <!-- the fridge compartment -->
+    <div class="box cooler">
+      <div class="inside" id="inside">
+        <div class="bulb" aria-hidden="true"></div>
+        <div class="fog" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="shelf" data-shelf="good"><div class="row"></div></div>
+        <div class="shelf" data-shelf="turning"><div class="row"></div></div>
+        <div class="shelf" data-shelf="fuzzy"><div class="row"></div></div>
+        <div class="crisper" data-shelf="fossil"><div class="row"></div></div>
+      </div>
+
+      <div class="door" id="mainDoor">
+        <form class="face" id="knock" autocomplete="off">
+          <p class="note pitch" id="pitch">your half-finished side projects, kept cold</p>
+
+          <label class="dymo" for="who">github name</label>
+          <div class="letters" id="letters" aria-hidden="true"></div>
+          <input id="who" name="who" type="text" inputmode="text" maxlength="39" spellcheck="false"
+                 autocapitalize="none" autocorrect="off" enterkeyhint="go" aria-label="GitHub name">
+
+          <div class="snaps" id="snaps"></div>
+          <div class="magnets" id="magnets" aria-hidden="true"></div>
+
+          <button class="pull" id="pull" type="submit" aria-label="Open the fridge"><i></i></button>
+          <p class="note menu" id="menu" hidden></p>
+        </form>
+        <div class="back" aria-hidden="true">
+          <div class="rack" id="rack"></div>
+          <div class="rack low"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feet" aria-hidden="true"></div>
+  </section>
+
+  <!-- the bin -->
+  <button class="bin" id="bin" type="button" aria-label="Bin" hidden>
+    <span class="lid"></span><span class="can"></span><b id="binCount"></b>
+  </button>
+
+  <!-- the counter -->
+  <aside class="counter" id="counter" aria-label="Counter" hidden>
+    <div class="board" id="board"></div>
+    <button class="knob" id="cook" type="button"><i></i><span>Cook</span></button>
+    <div class="pan" id="pan" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+  </aside>
+
+  <button class="shut" id="shut" type="button" aria-label="Shut the door" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</main>
+
+<!-- a box in your hand -->
+<dialog class="hand" id="hand" aria-label="Leftover">
+  <button class="x" type="button" data-close aria-label="Put it back">×</button>
+  <div class="held" id="held"></div>
+  <p class="sniff" id="sniff"></p>
+  <p class="facts" id="facts"></p>
+  <div class="fates">
+    <button type="button" data-fate="cook"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 22h28v6a10 10 0 0 1-10 10h-8A10 10 0 0 1 6 28z" /><path d="M34 24h10" stroke-width="4" stroke-linecap="round" fill="none" stroke="currentColor"/><path d="M14 16c-2-3 2-4 0-8M22 16c-2-3 2-4 0-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Cook</span></button>
+    <button type="button" data-fate="keep"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v36M8.4 15l31.2 18M39.6 15L8.4 33M24 12l-5-4M24 12l5-4M24 36l-5 4M24 36l5 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Freeze</span></button>
+    <button type="button" data-fate="bin"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 16h24l-2 24a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z"/><path d="M8 12h32M19 12V8h10v4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bin</span></button>
+  </div>
+  <a class="out" id="out" target="_blank" rel="noopener">GitHub ↗</a>
+</dialog>
+
+<!-- the recipe card -->
+<dialog class="card" id="card" aria-label="Recipe">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <article id="recipe"></article>
+</dialog>
+
+<!-- a send-off -->
+<dialog class="stone" id="stone" aria-label="Binned">
+  <div id="epitaph"></div>
+</dialog>
+
+<!-- the rating plate: everything for the reader who came to check -->
+<dialog class="plate" id="plate" aria-label="About this fridge">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <dl id="plateList"></dl>
+</dialog>
+
+<script src="/boxes.js?v=4"></script>
+<script src="/app.js?v=4"></script>
+</body>
+</html>

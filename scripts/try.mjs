@@ -18,6 +18,7 @@ const s = await fridges.sniff(login);
 const t2 = Date.now();
 console.log(`${f.owner.name} (${f.owner.kind})  read ${t1 - t0} ms, sniff ${t2 - t1} ms, github calls ${github.calls}, model ${JSON.stringify(model.names)} ${JSON.stringify(model.stats)}`);
 console.log('counts', JSON.stringify(f.counts), 'back', JSON.stringify(f.back), 'forks', f.forks);
+if (verb === 'reach') console.log(JSON.stringify(await fridges.reach(login, arg), null, 1));
 console.log('VERDICT:', s.verdict, s.written ? '' : '(plain words)');
 for (const [shelf, items] of Object.entries(f.shelves)) {
   console.log(`-- ${shelf}`);
