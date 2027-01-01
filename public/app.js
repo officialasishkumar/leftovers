@@ -423,7 +423,7 @@
     rows.push(['Runs on', on ? `a Fly.io Sprite (${esc(h.sprite)})` : 'a laptop, for now']);
     rows.push(['Connectors', on ? esc((h.connectors || []).join(', ') || 'none yet') : 'none off a Sprite']);
     rows.push(['Keys inside', on ? '0' : 'yours']);
-    if (h.nap) rows.push(['Last sleep', `${span(h.nap.seconds)}, ${span((h.now - h.nap.wokeAt) / 1000)} ago`]);
+    if (on && h.nap) rows.push(['Last sleep', `${span(h.nap.seconds)}, ${span((h.now - h.nap.wokeAt) / 1000)} ago`]);
     rows.push(['Freezer', on ? `${(h.freezer || []).length} checkpoint${(h.freezer || []).length === 1 ? '' : 's'} of this disk` : 'no checkpoints off a Sprite']);
     if (h.night) rows.push(['Night round', `${esc(h.night.line)}${h.night.special ? `, cooked “${esc(h.night.special.dish)}”` : ''} (${span((h.now - h.night.at) / 1000)} ago, for ${esc(h.night.owner)})`]);
     rows.push(['Doors opened', String(h.opened ?? 0)]);
