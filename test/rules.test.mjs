@@ -10,6 +10,7 @@ import path from 'node:path';
 import { recipe, sniffAll, eulogy } from '../lib/chef.mjs';
 import { validLogin } from '../lib/fridge.mjs';
 import { frozenId } from '../lib/house.mjs';
+import { textOf, sentences, candidates, confirmed, check, NOT_BEFORE } from '../lib/results.mjs';
 import { changes, line, pickSpecial } from '../rounds.mjs';
 
 const NOW = Date.parse('2027-01-01T00:00:00Z');
@@ -225,6 +226,64 @@ test('the freezer reads the checkpoint name from what the Sprite answers', () =>
   assert.equal(frozenId(said), 'v3');
   assert.equal(frozenId('Created checkpoint v12'), 'v12');
   assert.equal(frozenId('nothing here'), '');
+});
+
+// ---- the fridge closes itself when the contest's results are published
+const RULES = `<html><head><style>p{color:red}</style></head><body><h1>Hack-mas</h1>
+<p>Build an agent on a Sprite over the holiday week. Three winners get cash prizes.</p>
+<p>We'll announce all the winners by January 7. The tackiest agent could win $1,000.</p></body></html>`;
+const RESULTS = RULES.replace('</body>', `<h2>The results are in</h2>
+<p>First place and the grand prize goes to FridgeBot by Jane Doe.</p><p>The winners were hard to choose, thank you all.</p></body>`);
+const memory = () => { const kept = {}; return { kept, read: async (k, n) => kept[`${k}/${n}`] ?? null, write: async (k, n, v) => { kept[`${k}/${n}`] = v; return v; } }; };
+const reader = (answer) => ({ asked: 0, async json() { this.asked += 1; return answer; } });
+const YES = { published: true, quote: 'First place and the grand prize goes to FridgeBot by Jane Doe.', winners: ['FridgeBot', 'Jane Doe'] };
+const AFTER = NOT_BEFORE + 86400000;
+
+test('the results watch reads a page as lines and ignores winners still to come', () => {
+  const text = textOf(RULES);
+  assert.ok(!text.includes('color:red'));
+  assert.ok(sentences(text).some((l) => l.startsWith("We'll announce all the winners")));
+  assert.deepEqual(candidates(text, []), ['Three winners get cash prizes.'], 'future winners are not a result');
+  const before = sentences(text).map((l) => l.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+  assert.deepEqual(candidates(textOf(RESULTS), before), [YES.quote, 'The winners were hard to choose, thank you all.']);
+});
+
+test('a result counts only with a quoted new line and names that are on the page', () => {
+  const text = textOf(RESULTS);
+  const lines = [YES.quote];
+  assert.deepEqual(confirmed(YES, lines, text), { quote: YES.quote, winners: ['FridgeBot', 'Jane Doe'] });
+  assert.equal(confirmed({ ...YES, published: false }, lines, text), null);
+  assert.equal(confirmed({ ...YES, quote: 'FridgeBot won.' }, lines, text), null, 'the quote must be a line from the page');
+  assert.equal(confirmed({ ...YES, winners: ['Leftovers'] }, lines, text), null, 'a name that is not on the page');
+  assert.equal(confirmed({ ...YES, winners: [] }, lines, text), null);
+  assert.equal(confirmed(null, lines, text), null);
+});
+
+test('the fridge stays open until a page names the winners, and then closes once', async () => {
+  const store = memory();
+  const one = ['https://fly.io/hackmas/'];
+  const page = (html) => async () => html;
+  // first sight of a page: remembered, nothing decided, the model not asked
+  const m0 = reader(YES);
+  assert.equal((await check({ store, model: m0, now: AFTER, fetchPage: page(RESULTS), sources: one })).published, false);
+  assert.equal(m0.asked, 0);
+  // before the results are due the page is only remembered again, whatever it says
+  delete store.kept['house/results-base'];
+  await check({ store, model: m0, now: NOT_BEFORE - 1000, fetchPage: page(RULES), sources: one });
+  assert.equal((await check({ store, model: m0, now: NOT_BEFORE - 500, fetchPage: page(RULES), sources: one })).published, false);
+  assert.equal(m0.asked, 0);
+  // the same page later: nothing new
+  assert.equal((await check({ store, model: m0, now: AFTER, fetchPage: page(RULES), sources: one })).published, false);
+  assert.equal(m0.asked, 0);
+  // a page that cannot be read, and a model that does not answer or says no
+  assert.equal((await check({ store, model: m0, now: AFTER, fetchPage: async () => { throw new Error('down'); }, sources: one })).published, false);
+  assert.equal((await check({ store, model: reader(null), now: AFTER, fetchPage: page(RESULTS), sources: one })).published, false);
+  assert.equal((await check({ store, model: reader({ published: false }), now: AFTER, fetchPage: page(RESULTS), sources: one })).published, false);
+  // the winners are named: closed, with the line it quotes
+  const out = await check({ store, model: reader(YES), now: AFTER, fetchPage: page(RESULTS), sources: one });
+  assert.equal(out.published, true);
+  assert.equal(out.quote, YES.quote);
+  assert.deepEqual(out.winners, ['FridgeBot', 'Jane Doe']);
 });
 
 test('the night round notes what moved', () => {

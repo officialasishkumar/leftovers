@@ -28,6 +28,15 @@ const model = makeModel(cfg.model, budget);
 const fridges = makeFridges({ github, model, store });
 const house = await makeHouse({ cfg, store, budget, model });
 
+// The night round closes the fridge when the contest's results are published
+// (lib/results.mjs). Closed, it reads nothing, asks no model, and says so.
+// To open it again: delete data/house/closed.json and restart the service.
+let closed = await store.read('house', 'closed');
+setInterval(async () => { closed = await store.read('house', 'closed'); }, 20000).unref();
+const CLOSED = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leftovers · closed</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f3d98a;color:#2b2420;font:600 20px/1.5 ui-rounded,system-ui,sans-serif;text-align:center">
+<main><h1 style="font-size:64px;margin:0">Closed</h1><p>Hack-mas is over. The fridge is unplugged.</p><a style="color:inherit" href="https://github.com/officialasishkumar/leftovers">the code</a></main></body></html>`;
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -124,6 +133,10 @@ const safe = (s) => { try { return decodeURIComponent(s); } catch { return ''; }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://fridge');
+  if (closed && url.pathname !== '/healthz') {
+    res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(CLOSED);
+  }
   const ip = req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
   // If this request is the one that woke the Sprite, say how long it had slept.
   const slept = house.knock();

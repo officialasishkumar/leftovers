@@ -10,6 +10,7 @@ import { makeModel, makeBudget } from './lib/model.mjs';
 import { makeStore } from './lib/store.mjs';
 import { makeFridges } from './lib/fridge.mjs';
 import { frozenId } from './lib/house.mjs';
+import { check } from './lib/results.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -74,6 +75,21 @@ async function main() {
   const github = makeGitHub(cfg.github);
   const model = makeModel(cfg.model, await makeBudget({ hour: 20, day: 60 }));
   const fridges = makeFridges({ github, model, store });
+
+  // Once the contest's results are published the fridge closes itself and the round has nothing left to do.
+  // `node rounds.mjs --results` only looks and says what it would do: it closes nothing.
+  const looking = process.argv.includes('--results');
+  if (!looking && (await store.read('house', 'closed'))) { console.log('closed: the results are out'); return; }
+  if (looking || process.env.LEFTOVERS_STAY_OPEN !== '1') {
+    const r = await check({ store, model });
+    console.log('results:', r.published ? `PUBLISHED on ${r.source}: "${r.quote}" (${r.winners.join(', ')})` : `not published. ${r.seen.join('; ')}`);
+    if (looking) return;
+    if (r.published) {
+      await store.write('house', 'closed', { at: Date.now(), source: r.source, quote: r.quote, winners: r.winners });
+      console.log('closed the fridge');
+      return;
+    }
+  }
 
   const house = (await store.read('house', 'state')) || {};
   const owner = process.env.LEFTOVERS_OWNER || house.fridges?.[0];
