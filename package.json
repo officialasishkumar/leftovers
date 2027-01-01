@@ -9,6 +9,6 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "sh scripts/dev.sh",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test --test-timeout=15000 test/*.test.mjs"
   }
 }

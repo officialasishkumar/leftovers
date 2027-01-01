@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { recipe, sniffAll, eulogy } from '../lib/chef.mjs';
 import { validLogin } from '../lib/fridge.mjs';
+import { frozenId } from '../lib/house.mjs';
 import { changes, line, pickSpecial } from '../rounds.mjs';
 
 const NOW = Date.parse('2027-01-01T00:00:00Z');
@@ -150,6 +151,67 @@ test('a model with no address answers nothing and spends nothing', async () => {
   const m = makeModel({ base: '', provider: '' }, await makeBudget({ hour: 1, day: 1 }));
   assert.equal(await m.json('s', 'u'), null);
   assert.equal(m.stats.calls, 0);
+});
+
+// A stand-in model provider: answers each named model the way the table says.
+async function provider(table) {
+  const { createServer } = await import('node:http');
+  const seen = [];
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      const gemini = req.url.includes(':generateContent');
+      const name = gemini ? decodeURIComponent(req.url.split('/models/')[1].split(':generateContent')[0]) : JSON.parse(raw).model;
+      seen.push(name);
+      const say = table[name];
+      if (typeof say === 'number') return res.writeHead(say).end('{"error":{"message":"busy"}}');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(gemini ? { candidates: [{ content: { parts: [{ text: say }] } }] } : { choices: [{ message: { content: say } }] }));
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return { base: `http://127.0.0.1:${server.address().port}`, seen, close: () => { server.closeAllConnections?.(); server.close(); } };
+}
+
+test('a busy model is passed over, rested, and costs nothing', async (t) => {
+  const p = await provider({ first: 429, second: '```json\n{"ok": 2}\n```' });
+  t.after(p.close);
+  const budget = await makeBudget({ hour: 10, day: 10 });
+  const m = makeModel({ base: p.base, provider: 'openrouter', name: 'first,second' }, budget);
+  assert.deepEqual(await m.json('s', 'u'), { ok: 2 });
+  assert.equal(m.stats.last, 'second');
+  assert.equal(budget.left().hour, 9, 'the refused call was handed back');
+  await m.json('s', 'u');
+  assert.deepEqual(p.seen, ['first', 'second', 'second'], 'the busy model is left alone for a while');
+});
+
+test('a second connector answers when the first cannot', async (t) => {
+  const gem = await provider({ 'gemini-flash-lite-latest': 503, 'gemini-3.1-flash-lite': 503 });
+  const open = await provider({ 'google/gemma-4-31b-it:free': '{"ok": "free"}' });
+  t.after(gem.close);
+  t.after(open.close);
+  const doors = [
+    { provider: 'gemini', base: gem.base },
+    { provider: 'openrouter', base: open.base },
+  ];
+  const m = makeModel({ doors }, await makeBudget({ hour: 10, day: 10 }));
+  assert.deepEqual(await m.json('s', 'u'), { ok: 'free' });
+  assert.deepEqual(gem.seen, ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite']);
+});
+
+test('the Gemini connector is spoken to in its own shape', async (t) => {
+  const gem = await provider({ 'gemini-flash-lite-latest': '{"line": "still warm"}' });
+  t.after(gem.close);
+  const m = makeModel({ doors: [{ provider: 'gemini', base: gem.base }] }, await makeBudget({ hour: 10, day: 10 }));
+  assert.deepEqual(await m.json('s', 'u'), { line: 'still warm' });
+});
+
+test('the freezer reads the checkpoint name from what the Sprite answers', () => {
+  const said = '{"checkpoint_id":"cp:czItQWNq-v9x_Fa654-rootfs:v3","drives":[{"id":"cp:czItQWNq:v3","local_id":"v3","name":"leftovers: freezer"}]}';
+  assert.equal(frozenId(said), 'v3');
+  assert.equal(frozenId('Created checkpoint v12'), 'v12');
+  assert.equal(frozenId('nothing here'), '');
 });
 
 test('the night round notes what moved', () => {

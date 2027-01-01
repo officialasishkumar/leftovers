@@ -9,6 +9,7 @@ import { makeGitHub } from './lib/github.mjs';
 import { makeModel, makeBudget } from './lib/model.mjs';
 import { makeStore } from './lib/store.mjs';
 import { makeFridges } from './lib/fridge.mjs';
+import { frozenId } from './lib/house.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -87,8 +88,8 @@ async function main() {
   let frozen = '';
   if (cfg.onSprite) {
     try {
-      const { stdout } = await run('sprite-env', ['checkpoints', 'create', '--comment', 'leftovers: night round'], { timeout: 60000 });
-      frozen = /\bv\d+\b/.exec(stdout)?.[0] || '';
+      const { stdout } = await run('sprite-env', ['checkpoint', 'create', '--comment', 'leftovers: night round'], { timeout: 60000 });
+      frozen = frozenId(stdout);
       if (frozen) {
         house.freezer = [{ id: frozen, at: Date.now() }, ...(house.freezer || [])].slice(0, 12);
         await store.write('house', 'state', house);

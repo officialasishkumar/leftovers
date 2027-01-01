@@ -161,6 +161,27 @@
     }
     verdict();
     if (held) showHeld();
+    again(fridge.owner.login, 0);
+  }
+
+  // The cook was busy, so the words are the plain ones. Ask for the tape again, twice.
+  function again(login, n) {
+    if (!words || words.written !== false || n >= 2) return;
+    setTimeout(async () => {
+      const here = () => fridge && fridge.owner.login === login && kitchen.dataset.door === 'open';
+      if (!here()) return;
+      try {
+        const next = await ask(`/api/fridge/${encodeURIComponent(login)}/sniff`);
+        if (!here()) return;
+        if (next.written) {
+          words = next;
+          verdict();
+          if (held) showHeld();
+          return;
+        }
+      } catch { /* still busy */ }
+      again(login, n + 1);
+    }, n ? 20000 : 7000);
   }
 
   function refuse() {
