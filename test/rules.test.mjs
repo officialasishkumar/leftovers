@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { stateOf, sortFridge, arrange, frontOf, containerOf, fillOf, ageWords, tapeDate, plainSniff } from '../lib/leftovers.mjs';
+import { parseLoose, makeBudget, makeModel } from '../lib/model.mjs';
+import { recipe, sniffAll, eulogy } from '../lib/chef.mjs';
+import { validLogin } from '../lib/fridge.mjs';
+import { changes, line } from '../rounds.mjs';
+
+const NOW = Date.parse('2027-01-01T00:00:00Z');
+const DAY = 86400000;
+const repo = (name, daysAgo, extra = {}) => ({
+  name, full_name: `me/${name}`, html_url: `https://github.com/me/${name}`, description: '', language: 'Go',
+  pushed_at: new Date(NOW - daysAgo * DAY).toISOString(), created_at: new Date(NOW - (daysAgo + 10) * DAY).toISOString(),
+  stargazers_count: 0, open_issues_count: 0, size: 10, default_branch: 'main', fork: false, archived: false, ...extra,
+});
+
+test('how long it sat decides the shelf', () => {
+  assert.equal(stateOf(repo('a', 5), NOW), 'warm');
+  assert.equal(stateOf(repo('a', 21), NOW), 'good');
+  assert.equal(stateOf(repo('a', 119), NOW), 'good');
+  assert.equal(stateOf(repo('a', 120), NOW), 'turning');
+  assert.equal(stateOf(repo('a', 365), NOW), 'fuzzy');
+  assert.equal(stateOf(repo('a', 1095), NOW), 'fossil');
+  assert.equal(stateOf(repo('a', 5, { archived: true }), NOW), 'frozen');
+});
+
+test('forks and private repositories never reach the fridge', () => {
+  const { inFridge, warm, forks } = sortFridge([repo('mine', 200), repo('fork', 200, { fork: true }), repo('secret', 200, { private: true }), repo('new', 2)], NOW);
+  assert.deepEqual(inFridge.map((i) => i.name), ['mine']);
+  assert.deepEqual(warm.map((i) => i.name), ['new']);
+  assert.equal(forks, 2);
+});
+
+test('the front of a shelf: two that people know, then the least built', () => {
+  const items = sortFridge([
+    repo('famous', 400, { stargazers_count: 900, size: 5000 }), repo('known', 400, { stargazers_count: 40, size: 800 }),
+    repo('third', 400, { stargazers_count: 30, size: 700 }), repo('tiny', 400, { size: 3 }), repo('small', 400, { size: 20 }),
+    repo('big', 400, { size: 9000 }), repo('empty', 400, { size: 0 }),
+  ], NOW).inFridge;
+  const { front, behind } = frontOf(items);
+  assert.deepEqual(front.map((i) => i.name), ['famous', 'known', 'tiny', 'small']);
+  assert.equal(behind.length, 3);
+  assert.equal(behind.at(-1).name, 'empty');
+  const { shelves } = arrange(items);
+  assert.equal(shelves.fuzzy.length, 4);
+  assert.equal(shelves.good.length, 0);
+});
+
+test('a repository keeps the same container every time', () => {
+  assert.equal(containerOf('Rust', 'abc'), containerOf('Rust', 'abc'));
+  assert.ok(['pot', 'tin', 'casserole'].includes(containerOf('Rust', 'abc')));
+  assert.ok(['tub', 'bowl', 'foil', 'carton'].includes(containerOf(null, 'abc')));
+});
+
+test('small helpers', () => {
+  assert.deepEqual([0, 2, 3, 10, 11, 50, 51].map(fillOf), [1, 1, 2, 2, 3, 3, 4]);
+  assert.equal(ageWords(30), '4 weeks');
+  assert.equal(ageWords(200), '7 months');
+  assert.equal(ageWords(400), '1 year');
+  assert.equal(ageWords(1500), '4 years');
+  assert.equal(tapeDate('2025-03-07T10:00:00Z'), '7 Mar ’25');
+  assert.equal(plainSniff({ state: 'fuzzy', fill: 1, commits: 2 }), 'Barely started, growing a coat.');
+});
+
+test('account names are checked before anything is fetched', () => {
+  for (const ok of ['a', 'torvalds', 'a-b', 'A1-b2']) assert.ok(validLogin(ok), ok);
+  for (const bad of ['', '-a', 'a-', 'a--b', 'a/b', '../x', 'a b', 'x'.repeat(40), null]) assert.ok(!validLogin(bad), String(bad));
+});
+
+test('a model answer is read even when wrapped', () => {
+  assert.deepEqual(parseLoose('```json\n{"a":1}\n```'), { a: 1 });
+  assert.equal(parseLoose('no object here'), null);
+  assert.equal(parseLoose('{broken'), null);
+});
+
+test('the budget stops model calls', () => {
+  const b = makeBudget(2, 3);
+  const t = 1e12;
+  assert.ok(b.spend(t));
+  assert.ok(b.spend(t));
+  assert.ok(!b.spend(t));
+  assert.ok(b.spend(t + 3600000));
+  assert.ok(!b.spend(t + 2 * 3600000));
+});
+
+const fake = (answer) => ({ json: async () => answer });
+
+test('a recipe keeps only files that exist in the box', async () => {
+  const boxes = [{ name: 'fsm', about: '', language: 'Go', commits: 2, age: '2 years', readme: '', files: ['fsm.go', 'go.mod'], recent: [], issues: [] }];
+  const card = await recipe(fake({
+    dish: 'State soup', becomes: 'A tiny state machine library.', tonight: 'Run go test in fsm.go.',
+    keep: [{ repo: 'fsm', file: 'fsm.go', why: 'core' }, { repo: 'fsm', file: 'invented.go', why: 'made up' }, { repo: 'other', file: 'fsm.go', why: 'wrong box' }],
+    steps: ['Write a test.', 'Tag v0.1.', 'Publish it.'], skip: 'codegen', time: 'one evening',
+  }), boxes);
+  assert.deepEqual(card.keep, [{ repo: 'fsm', file: 'fsm.go', why: 'core' }]);
+  assert.equal(card.time, 'one evening');
+});
+
+test('a recipe with no first step is refused', async () => {
+  const boxes = [{ name: 'x', files: [], recent: [], issues: [] }];
+  assert.equal(await recipe(fake({ dish: 'x', steps: ['a', 'b'] }), boxes), null);
+  assert.equal(await recipe(fake(null), boxes), null);
+});
+
+test('with no model the tape still has plain words', async () => {
+  const items = [{ name: 'a', state: 'good', fill: 2, commits: 5 }];
+  const out = await sniffAll(fake(null), { name: 'Me', kind: 'person' }, items, { boxes: 1, good: 1 });
+  assert.equal(out.written, false);
+  assert.equal(out.sniff.a, 'A few helpings, still smells fine.');
+  assert.equal(out.verdict, '1 project in here. 1 still good.');
+  const bye = await eulogy(fake(null), { name: 'a', commits: 5 });
+  assert.equal(bye.written, false);
+  assert.match(bye.epitaph, /^Here lies a\./);
+});
+
+test('a remark that only repeats the commit message is dropped', async () => {
+  const items = [{ name: 'a', state: 'fuzzy', fill: 3, commits: 36, lastWords: 'Merge pull request #45 from someone/main' }];
+  const out = await sniffAll(fake({ verdict: 'One project.', sniff: { a: 'Merge pull request #45 from someone/main.' } }), { name: 'Me', kind: 'person' }, items, { boxes: 1, good: 0 });
+  assert.equal(out.sniff.a, 'A good portion, growing a coat.');
+});
+
+test('a model with no address answers nothing and spends nothing', async () => {
+  const m = makeModel({ base: '', provider: '' }, makeBudget(1, 1));
+  assert.equal(await m.json('s', 'u'), null);
+  assert.equal(m.stats.calls, 0);
+});
+
+test('the night round notes what moved', () => {
+  const box = (name, state, last) => ({ name, state, last });
+  const before = { shelves: { good: [box('a', 'good', '1 Dec'), box('b', 'good', '1 Dec')], fuzzy: [box('c', 'fuzzy', '1 Jan')] }, behind: {} };
+  const after = { counts: { boxes: 4 }, shelves: { good: [box('b', 'good', '30 Dec')], turning: [box('a', 'turning', '1 Dec')], fuzzy: [box('c', 'fuzzy', '1 Jan'), box('d', 'fuzzy', '2 Jan')] }, behind: {} };
+  const moved = changes(before, after);
+  assert.deepEqual(moved, [{ box: 'b', what: 'touched' }, { box: 'a', what: 'turning' }, { box: 'd', what: 'new' }]);
+  assert.equal(line('me', after, moved, 'v7'), 'checked 4 boxes · 1 turned · 1 touched · froze v7');
+  assert.equal(line('me', after, [], ''), 'checked 4 boxes · nothing moved');
+});

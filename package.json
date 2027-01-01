@@ -1,0 +1,14 @@
+{
+  "name": "leftovers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A fridge for your half-finished side projects. A personal agent that lives on a Fly.io Sprite.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "sh scripts/dev.sh",
+    "test": "node --test test/*.test.mjs"
+  }
+}
