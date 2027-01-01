@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 
 import { stateOf, sortFridge, arrange, frontOf, containerOf, fillOf, ageWords, tapeDate, plainSniff } from '../lib/leftovers.mjs';
 import { parseLoose, makeBudget, makeModel } from '../lib/model.mjs';
+import { makeStore } from '../lib/store.mjs';
+import { mkdtemp, utimes } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { recipe, sniffAll, eulogy } from '../lib/chef.mjs';
 import { validLogin } from '../lib/fridge.mjs';
 import { changes, line, pickSpecial } from '../rounds.mjs';
@@ -156,4 +160,20 @@ test('tonight\'s special picks two different boxes and changes with the day', ()
   assert.notDeepEqual(pickSpecial(fridge, 1), pickSpecial(fridge, 0));
   for (let day = 0; day < 12; day += 1) { const [x, y] = pickSpecial(fridge, day); assert.notEqual(x, y); assert.ok(!['e'].includes(x) && !['e'].includes(y)); }
   assert.deepEqual(pickSpecial({ shelves: { good: [box('only', 'Go')] } }, 3), ['only']);
+});
+
+test('the shelves on disk are pruned oldest first', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'leftovers-test-'));
+  const store = makeStore(root);
+  for (let i = 0; i < 12; i += 1) {
+    await store.write('fridges', `f${i}`, { i });
+    const when = new Date(Date.now() - (12 - i) * 60000);
+    await utimes(path.join(root, 'fridges', `f${i}.json`), when, when);
+  }
+  assert.equal(await store.prune('fridges', 20), 0);
+  const gone = await store.prune('fridges', 10);
+  assert.equal(gone, 3);                                   // down to ten, less a tenth of headroom
+  const left = await store.keys('fridges');
+  assert.ok(!left.includes('f0') && !left.includes('f2') && left.includes('f3') && left.includes('f11'));
+  assert.equal(await store.read('fridges', 'f0'), null);
 });

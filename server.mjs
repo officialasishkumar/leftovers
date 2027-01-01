@@ -19,7 +19,7 @@ const cfg = await loadConfig();
 const store = makeStore(cfg.dataDir);
 const github = makeGitHub(cfg.github);
 // At most this many model calls, whoever is asking.
-const budget = makeBudget(Number(process.env.LEFTOVERS_CALLS_PER_HOUR || 240), Number(process.env.LEFTOVERS_CALLS_PER_DAY || 2500));
+const budget = makeBudget(Number(process.env.LEFTOVERS_CALLS_PER_HOUR || 150), Number(process.env.LEFTOVERS_CALLS_PER_DAY || 1000));
 const model = makeModel(cfg.model, budget);
 const fridges = makeFridges({ github, model, store });
 const house = await makeHouse({ cfg, store, github, model });
@@ -110,6 +110,14 @@ function trouble(res, err) {
   return send(res, 500, { error: 'broken' });
 }
 
+// The disk is the fridge's memory, and it is not endless.
+const tidy = setInterval(() => {
+  for (const [kind, most] of [['fridges', 1500], ['recipes', 4000], ['eulogies', 4000]]) store.prune(kind, most).catch(() => {});
+}, 30 * 60000);
+tidy.unref();
+
+const safe = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://fridge');
   const ip = req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
@@ -122,7 +130,7 @@ const server = http.createServer(async (req, res) => {
 
     const open = /^\/api\/fridge\/([^/]+)(\/sniff)?$/.exec(url.pathname);
     if (req.method === 'GET' && open) {
-      const login = decodeURIComponent(open[1]);
+      const login = safe(open[1]);
       if (!validLogin(login)) return send(res, 404, { error: 'nobody' });
       if (!allowed(ip, 'open', 20)) return send(res, 429, { error: 'slow' });
       if (open[2]) {
@@ -136,7 +144,7 @@ const server = http.createServer(async (req, res) => {
 
     const back = /^\/api\/fridge\/([^/]+)\/behind\/(good|turning|fuzzy|fossil|frozen)$/.exec(url.pathname);
     if (req.method === 'POST' && back) {
-      const login = decodeURIComponent(back[1]);
+      const login = safe(back[1]);
       if (!validLogin(login)) return send(res, 404, { error: 'nobody' });
       if (!allowed(ip, 'reach', 12)) return send(res, 429, { error: 'slow' });
       const more = await fridges.reach(login, back[2]);
