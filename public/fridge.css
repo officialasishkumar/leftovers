@@ -245,7 +245,7 @@ button { font: inherit; color: inherit; }
 .letters { --pad: 2.4em; }
 .letters.long { font-size: 1.8em; padding-right: 3.7em; } .letters.longer { font-size: 1.25em; padding-right: 5.3em; }
 .letters b { display: inline-block; color: var(--c); rotate: var(--t); translate: 0 var(--y);
-  text-shadow: 0 1px 0 rgba(255,255,255,.55) inset, 1px 2px 0 color-mix(in srgb, var(--c) 62%, #000), 2px 4px 3px rgba(20,50,40,.3); animation: clack .16s ease-out; }
+  text-shadow: 1px 2px 0 color-mix(in srgb, var(--c) 62%, #000), 2px 4px 3px rgba(20,50,40,.3); animation: clack .16s ease-out; }
 @keyframes clack { from { scale: 1.5; opacity: .2; } }
 .letters .caret { width: .09em; height: .86em; align-self: center; margin-left: .06em; background: #23201c; animation: blink 1.05s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
