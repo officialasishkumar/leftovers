@@ -78,7 +78,9 @@
     const text = who.value.replace(/[^a-z\d-]/gi, '').slice(0, 39);
     if (text !== who.value) who.value = text;
     letters.className = `letters${text.length > 20 ? ' longer' : text.length > 11 ? ' long' : ''}`;
-    letters.innerHTML = [...text].map((ch, i) => Boxes.letter(esc(ch), i)).join('') + '<i class="caret"></i>';
+    letters.innerHTML = text
+      ? [...text].map((ch, i) => Boxes.letter(esc(ch), i)).join('') + '<i class="caret"></i>'
+      : '<i class="caret"></i><span class="ghost">your name</span>';
     // once there is a name, the handle asks to be pulled
     clearTimeout(spell.nudge);
     $('pull').classList.remove('wiggle');
@@ -103,6 +105,7 @@
     note.innerHTML = `<b>January</b>${dishes.map((d) => esc(d.dish)).join('<br>')}`;
     note.hidden = false;
     $('snaps').hidden = true;
+    $('peek').hidden = true;
   }
 
   async function knock(login) {
@@ -178,7 +181,7 @@
     const front = have.slice(at, at + ROOM);
     const more = have.length - front.length + (fridge.back[shelf] || 0);
     row.innerHTML = front.map((b, i) => boxButton(b, from + i)).join('') +
-      (more > 0 ? `<button class="behind" type="button" data-behind="${shelf}" aria-label="${more} more at the back">+${more}</button>` : '');
+      (more > 0 ? `<button class="behind" type="button" data-behind="${shelf}" aria-label="${more} more at the back">${more} more</button>` : '');
     row.parentElement.classList.toggle('bare', front.length === 0);
     $('inside').classList.toggle('has-gaps', SHELVES.some((k) => document.querySelector(`[data-shelf="${k}"]`).classList.contains('bare')));
     return front.length;
@@ -250,9 +253,9 @@
     $('sniff').classList.toggle('wait', !line);
     const bits = [];
     if (held.commits != null) bits.push(`<span>${held.commits} commit${held.commits === 1 ? '' : 's'}</span>`);
-    bits.push(`<span>${esc(held.age)}</span>`);
+    bits.push(`<span>untouched ${esc(held.age)}</span>`);
     if (held.language) bits.push(`<span>${esc(held.language)}</span>`);
-    if (held.lastWords) bits.push(`<span><q>${esc(held.lastWords.slice(0, 44))}</q></span>`);
+    if (held.lastWords) bits.push(`<span>last: <q>${esc(held.lastWords.slice(0, 40))}</q></span>`);
     $('facts').innerHTML = bits.join('');
     $('out').href = held.url;
     const onCounter = counter.some((b) => b.name === held.name);
