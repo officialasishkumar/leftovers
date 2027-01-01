@@ -38,7 +38,7 @@ Nothing on GitHub is changed by any of this. Your choices stay in your browser.
 - **The model writes** the remark on each box, the recipe card and one line on the headstone. It is given the repository's description, README, file list, recent commit messages and open issue titles. It does not read the code.
 - **Every file a recipe card names is checked** against the repository's real file tree before the card is shown. A file that is not there is dropped.
 - **When the model cannot be reached** or the budget is spent, labels fall back to plain words written by code, and the counter says the cook has gone home.
-- **Budget:** at most 150 model calls an hour and 1,000 a day, whoever is asking, plus per-visitor limits.
+- **Budget:** at most 120 model calls an hour, 400 a day and 3,000 a month, whoever is asking, plus per-visitor limits. The counts are kept on disk. The Sprite itself has a spend limit of $1.50 a month and stops there.
 
 ## Run it
 

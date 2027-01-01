@@ -19,10 +19,14 @@ const cfg = await loadConfig();
 const store = makeStore(cfg.dataDir);
 const github = makeGitHub(cfg.github);
 // At most this many model calls, whoever is asking.
-const budget = makeBudget(Number(process.env.LEFTOVERS_CALLS_PER_HOUR || 150), Number(process.env.LEFTOVERS_CALLS_PER_DAY || 1000));
+const budget = await makeBudget({
+  hour: Number(process.env.LEFTOVERS_CALLS_PER_HOUR || 120),
+  day: Number(process.env.LEFTOVERS_CALLS_PER_DAY || 400),
+  month: Number(process.env.LEFTOVERS_CALLS_PER_MONTH || 3000),
+}, store);
 const model = makeModel(cfg.model, budget);
 const fridges = makeFridges({ github, model, store });
-const house = await makeHouse({ cfg, store, github, model });
+const house = await makeHouse({ cfg, store, budget });
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

@@ -78,14 +78,23 @@ test('a model answer is read even when wrapped', () => {
   assert.equal(parseLoose('{broken'), null);
 });
 
-test('the budget stops model calls', () => {
-  const b = makeBudget(2, 3);
-  const t = 1e12;
+test('the budget stops model calls by the hour, the day and the month, and remembers', async () => {
+  const b = await makeBudget({ hour: 2, day: 3, month: 4 });
+  const t = Date.parse('2027-01-10T10:00:00Z');
   assert.ok(b.spend(t));
   assert.ok(b.spend(t));
-  assert.ok(!b.spend(t));
+  assert.ok(!b.spend(t));                                 // the hour is spent
   assert.ok(b.spend(t + 3600000));
-  assert.ok(!b.spend(t + 2 * 3600000));
+  assert.ok(!b.spend(t + 2 * 3600000));                   // the day is spent
+  assert.ok(b.spend(t + 86400000));
+  assert.ok(!b.spend(t + 86400000 + 3600000));            // the month is spent
+  assert.deepEqual(b.left(Date.parse('2027-02-01T00:00:00Z')), { hour: 2, day: 3, month: 4 });
+
+  const root = await mkdtemp(path.join(tmpdir(), 'leftovers-budget-'));
+  const store = makeStore(root);
+  await store.write('house', 'budget', { day: { at: Math.floor(t / 86400000), n: 3 }, month: { at: '2027-01', n: 3 } });
+  const again = await makeBudget({ hour: 9, day: 3, month: 4 }, store);
+  assert.ok(!again.spend(t));                             // a restart does not hand out more
 });
 
 const fake = (answer) => ({ json: async () => answer });
@@ -138,7 +147,7 @@ test('the count on the note is written by code, never by the model', async () =>
 });
 
 test('a model with no address answers nothing and spends nothing', async () => {
-  const m = makeModel({ base: '', provider: '' }, makeBudget(1, 1));
+  const m = makeModel({ base: '', provider: '' }, await makeBudget({ hour: 1, day: 1 }));
   assert.equal(await m.json('s', 'u'), null);
   assert.equal(m.stats.calls, 0);
 });

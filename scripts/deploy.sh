@@ -13,7 +13,7 @@ set -eu
 ORG="${FLY_ORG:?set FLY_ORG to your Fly.io organization slug}"
 SPRITE="${SPRITE:-leftovers}"
 OWNER="${LEFTOVERS_OWNER:-}"          # whose fridge the night round looks after
-LIMIT="${SPEND_LIMIT:-3}"             # dollars a month, at most
+LIMIT="${SPEND_LIMIT:-1.5}"           # dollars a month of compute, at most: the Sprite stops there
 HOME_DIR=/home/sprite/leftovers
 cd "$(dirname "$0")/.."
 

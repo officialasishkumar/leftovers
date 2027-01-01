@@ -446,6 +446,7 @@
     if (on && h.nap) rows.push(['Last sleep', `${span(h.nap.seconds)}, ${span((h.now - h.nap.wokeAt) / 1000)} ago`]);
     rows.push(['Freezer', on ? `${(h.freezer || []).length} checkpoint${(h.freezer || []).length === 1 ? '' : 's'} of this disk` : 'no checkpoints off a Sprite']);
     if (h.night) rows.push(['Night round', `${esc(h.night.line)}${h.night.special ? `, cooked “${esc(h.night.special.dish)}”` : ''} (${span((h.now - h.night.at) / 1000)} ago, for ${esc(h.night.owner)})`]);
+    if (h.calls && Number.isFinite(h.calls.month)) rows.push(['Model calls left', `${h.calls.day} today, ${h.calls.month} this month`]);
     rows.push(['Doors opened', String(h.opened ?? 0)]);
     rows.push(['Source', '<a href="https://github.com/officialasishkumar/leftovers" target="_blank" rel="noopener">github.com/officialasishkumar/leftovers</a>']);
     $('plateList').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');

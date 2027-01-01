@@ -71,7 +71,7 @@ async function main() {
   const cfg = await loadConfig();
   const store = makeStore(cfg.dataDir);
   const github = makeGitHub(cfg.github);
-  const model = makeModel(cfg.model, makeBudget(20, 60));
+  const model = makeModel(cfg.model, await makeBudget({ hour: 20, day: 60 }));
   const fridges = makeFridges({ github, model, store });
 
   const house = (await store.read('house', 'state')) || {};

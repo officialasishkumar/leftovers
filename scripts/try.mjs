@@ -8,7 +8,7 @@ import { makeFridges } from '../lib/fridge.mjs';
 const [login, verb, arg] = process.argv.slice(2);
 const cfg = await loadConfig();
 const github = makeGitHub(cfg.github);
-const model = makeModel(cfg.model, makeBudget(200, 2000));
+const model = makeModel(cfg.model, await makeBudget({ hour: 200, day: 2000 }));
 const fridges = makeFridges({ github, model, store: makeStore(cfg.dataDir) });
 
 const t0 = Date.now();
