@@ -210,8 +210,8 @@
     const more = have.length - front.length + (fridge.back[shelf] || 0);
     row.innerHTML = front.map((b, i) => boxButton(b, from + i)).join('') +
       (more > 0 ? `<button class="behind" type="button" data-behind="${shelf}" aria-label="${more} more at the back">${more} more</button>` : '');
-    row.parentElement.classList.toggle('bare', front.length === 0);
-    $('inside').classList.toggle('has-gaps', SHELVES.some((k) => document.querySelector(`[data-shelf="${k}"]`).classList.contains('bare')));
+    // An empty shelf says so, and keeps its place: it is part of the picture.
+    if (!front.length && more <= 0) row.innerHTML = '<span class="none">nothing here</span>';
     return front.length;
   }
 

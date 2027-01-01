@@ -46,7 +46,7 @@ Node 20 or later. No dependencies.
 
 ```sh
 git clone https://github.com/officialasishkumar/leftovers && cd leftovers
-npm test                       # 17 tests, no network
+npm test                       # 18 tests, no network
 npm run dev                    # http://localhost:8080, using your own `gh` login for GitHub
 FLY_ORG=your-org sh scripts/deploy.sh   # put it on a Sprite
 ```
@@ -62,7 +62,7 @@ On a Sprite, add the GitHub and OpenRouter connectors once in the Fly.io dashboa
 - The remarks are jokes written by a model from real facts. The facts are GitHub's; the tone can miss.
 - A recipe is advice from a model that has not read the code.
 - `lib/taste.mjs` fetches a repository and checks whether it still builds, without running anything the repository wrote. It is not wired to the page: on five real repositories it took between 12 and 84 seconds each.
-- Checked by 17 tests, by use, and by four first-look passes from AI helpers shown only screenshots. No person outside the build had tried it when this was written.
+- Checked by 18 tests, by use, and by four first-look passes from AI helpers shown only screenshots. No person outside the build had tried it when this was written.
 
 ## Credits
 

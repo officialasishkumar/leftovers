@@ -119,9 +119,7 @@ button { font: inherit; color: inherit; }
 
 /* shelves */
 .shelf, .crisper { position: relative; min-height: 0; z-index: 1; }
-.cooler .inside.has-gaps { display: flex; flex-direction: column; }
-.has-gaps .shelf, .has-gaps .crisper { flex: 1 1 0; }
-.has-gaps .bare { display: none; }
+.row .none { align-self: center; margin-bottom: 8%; font: 700 1.1em/1 var(--hand); color: #9db3bb; rotate: -2deg; }
 .shelf::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--w) * .016);
   background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(176,208,220,.75)); border-radius: 2px;
   box-shadow: 0 calc(var(--w) * .012) calc(var(--w) * .02) rgba(60,110,130,.22); opacity: 0; transition: opacity .2s; }
@@ -141,7 +139,6 @@ button { font: inherit; color: inherit; }
   background: #1b1b1d; opacity: 0; transition: opacity .3s .6s; pointer-events: none; }
 .crisper > .dymo { top: 13%; left: 4%; }
 [data-door='open'] .shelf > .dymo, [data-door='open'] .crisper > .dymo { opacity: 1; }
-.bare > .dymo { display: none; }
 
 /* one leftover */
 .item { position: relative; flex: 0 1 23.6%; max-width: 23.6%; aspect-ratio: 1; max-height: 100%; padding: 0; border: 0; background: none; cursor: pointer;

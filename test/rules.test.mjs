@@ -178,3 +178,10 @@ test('the shelves on disk are pruned oldest first', async () => {
   assert.ok(!left.includes('f0') && !left.includes('f2') && left.includes('f3') && left.includes('f11'));
   assert.equal(await store.read('fridges', 'f0'), null);
 });
+
+test('an empty fridge gets a plain line and no model call', async () => {
+  let called = 0;
+  const out = await sniffAll({ json: async () => { called += 1; return { verdict: 'are empty and cold.' }; } }, { name: 'Ghost', kind: 'person' }, [], { boxes: 0, good: 0 });
+  assert.equal(called, 0);
+  assert.equal(out.verdict, 'Nothing left over. Suspicious.');
+});
