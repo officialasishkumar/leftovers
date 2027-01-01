@@ -26,7 +26,7 @@ const budget = await makeBudget({
 }, store);
 const model = makeModel(cfg.model, budget);
 const fridges = makeFridges({ github, model, store });
-const house = await makeHouse({ cfg, store, budget });
+const house = await makeHouse({ cfg, store, budget, model });
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
