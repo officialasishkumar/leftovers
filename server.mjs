@@ -11,6 +11,7 @@ import { makeModel, makeBudget } from './lib/model.mjs';
 import { makeStore } from './lib/store.mjs';
 import { makeFridges, validLogin } from './lib/fridge.mjs';
 import { makeHouse } from './lib/house.mjs';
+import { check } from './lib/results.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, 'public');
@@ -32,6 +33,7 @@ const house = await makeHouse({ cfg, store, budget, model });
 // (lib/results.mjs). Closed, it reads nothing, asks no model, and says so.
 // To open it again: delete data/house/closed.json and restart the service.
 let closed = await store.read('house', 'closed');
+let looked = null;
 setInterval(async () => { closed = await store.read('house', 'closed'); }, 20000).unref();
 const CLOSED = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leftovers · closed</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f3d98a;color:#2b2420;font:600 20px/1.5 ui-rounded,system-ui,sans-serif;text-align:center">
@@ -143,6 +145,18 @@ const server = http.createServer(async (req, res) => {
   if (slept && cfg.onSprite) res.setHeader('X-Slept', String(slept));
 
   try {
+    // Anyone may ask the fridge to look for the contest's results now instead of tonight.
+    // It closes on its own evidence only (lib/results.mjs), and looks at most every ten minutes.
+    if (req.method === 'POST' && url.pathname === '/api/results') {
+      if (!allowed(ip, 'results', 3)) return send(res, 429, { error: 'slow' });
+      if (!looked || Date.now() - looked.at > 600000) {
+        const r = await check({ store, model });
+        looked = { at: Date.now(), published: r.published, quote: r.quote || '', seen: r.seen };
+        if (r.published) closed = await store.write('house', 'closed', { at: Date.now(), source: r.source, quote: r.quote, winners: r.winners });
+      }
+      return send(res, 200, looked, { 'Cache-Control': 'no-store' });
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/house') {
       return send(res, 200, await house.report(), { 'Cache-Control': 'no-store' });
     }

@@ -472,9 +472,11 @@
     rows.push(['Connectors', on ? esc((h.connectors || []).join(', ') || 'none yet') : 'none off a Sprite']);
     rows.push(['Keys inside', on ? '0' : 'yours']);
     if (h.cook) rows.push(['Cook', esc(h.cook.split('/').pop().replace(/:free$/, ''))]);
-    if (on && h.nap) rows.push(['Last sleep', `${span(h.nap.seconds)}, ${span((h.now - h.nap.wokeAt) / 1000)} ago`]);
+    // the facts were read at h.at (this browser's clock); count on from there
+    const since = h.at ? (Date.now() - h.at) / 1000 : 0;
+    if (on && h.nap) rows.push(['Last sleep', `${span(h.nap.seconds)}, ${span((h.now - h.nap.wokeAt) / 1000 + since)} ago`]);
     rows.push(['Freezer', on ? `${(h.freezer || []).length} checkpoint${(h.freezer || []).length === 1 ? '' : 's'} of this disk` : 'no checkpoints off a Sprite']);
-    if (h.night) rows.push(['Night round', `${esc(h.night.line)}${h.night.special ? `, cooked “${esc(h.night.special.dish)}”` : ''} (${span((h.now - h.night.at) / 1000)} ago, for ${esc(h.night.owner)})`]);
+    if (h.night) rows.push(['Night round', `${esc(h.night.line)}${h.night.special ? `, cooked “${esc(h.night.special.dish)}”` : ''} (${span((h.now - h.night.at) / 1000 + since)} ago, for ${esc(h.night.owner)})`]);
     if (h.calls && Number.isFinite(h.calls.month)) rows.push(['Model calls left', `${h.calls.day} today, ${h.calls.month} this month`]);
     rows.push(['Doors opened', String(h.opened ?? 0)]);
     rows.push(['Source', '<a href="https://github.com/officialasishkumar/leftovers" target="_blank" rel="noopener">github.com/officialasishkumar/leftovers</a>']);
@@ -483,7 +485,7 @@
   }
 
   async function meet() {
-    try { house = await ask('/api/house'); } catch { return; }
+    try { house = await ask('/api/house'); house.at = Date.now(); } catch { return; }
     tray();
     if (!house.sprite) { led('cold'); return; }
     // Did this visit wake it? Then say for how long it slept and how long the wake took:
@@ -514,7 +516,7 @@
   kitchen.addEventListener('pointerdown', () => {
     if (kitchen.dataset.light !== 'off' || !house?.sprite || knocking) return;
     knocking = true;
-    ask('/api/house').then((h) => { house = h; tray(); }).catch(() => {}).finally(() => { knocking = false; });
+    ask('/api/house').then((h) => { house = h; house.at = Date.now(); tray(); }).catch(() => {}).finally(() => { knocking = false; });
   }, true);
   $('freezerPull').addEventListener('click', () => { kitchen.dataset.freezer = 'open'; });
   $('frozenTag').addEventListener('click', () => { kitchen.dataset.freezer = 'open'; });
