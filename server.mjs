@@ -25,7 +25,27 @@ const budget = await makeBudget({
   day: Number(process.env.LEFTOVERS_CALLS_PER_DAY || 400),
   month: Number(process.env.LEFTOVERS_CALLS_PER_MONTH || 3000),
 }, store);
-const model = makeModel(cfg.model, budget);
+// The cook can change while the fridge runs: a model connector added or removed in
+// the Fly.io dashboard is noticed within five minutes, with no restart.
+const cook = { now: makeModel(cfg.model, budget) };
+const model = {
+  json: (...args) => cook.now.json(...args),
+  get stats() { return cook.now.stats; },
+  get names() { return cook.now.names; },
+  get ready() { return cook.now.ready; },
+};
+const doorsOf = (c) => (c.model.doors || []).map((d) => d.base).join(' ');
+setInterval(async () => {
+  try {
+    const next = await loadConfig();
+    // a gateway that did not answer, or an empty list, changes nothing
+    if (!next.onSprite || !next.model.doors?.length || doorsOf(next) === doorsOf(cfg)) return;
+    cfg.model = next.model;
+    cfg.connectors = next.connectors;
+    cook.now = makeModel(cfg.model, budget);
+    console.log(`the cook changed: model via ${cfg.connectors.map((c) => c.provider).join(', ')}`);
+  } catch { /* look again in five minutes */ }
+}, Number(process.env.LEFTOVERS_LOOK_EVERY || 300000)).unref();
 const fridges = makeFridges({ github, model, store });
 const house = await makeHouse({ cfg, store, budget, model });
 

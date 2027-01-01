@@ -47,7 +47,7 @@ Measured on the live Sprite on 1 January 2027: left alone for 75 seconds it had 
 - **Code decides** what counts as a leftover (public, owned, not a fork), which shelf it is on, which four stand at the front, every count and date, and the facts on a headstone.
 - **The model writes** the remark on each box, the recipe card and one line on the headstone. It is given the repository's description, README, file list, recent commit messages and open issue titles. It does not read the code.
 - **Every file a recipe card names is checked** against the repository's real file tree before the card is shown. A file that is not there is dropped.
-- **The cook is a list of free models, asked in order** (`lib/model.mjs`). A free model is often busy: one that refuses rests for a few seconds and the next is asked, and when all are resting the cook waits for the first to wake, inside a limit of about 26 seconds. If a Gemini connector is also connected, it is asked first.
+- **The cook is a list of free models, asked in order** (`lib/model.mjs`). A free model is often busy: one that refuses rests for a few seconds and the next is asked, and when all are resting the cook waits for the first to wake, inside a limit of about 26 seconds. If a Gemini connector is also connected, it is asked first; a model connector added or removed later is noticed within five minutes, with no restart.
 - **When no model answers in time** or the budget is spent, labels fall back to plain words written by code, the page asks for the real ones twice more, and the counter says the cook has gone home.
 - **Budget:** at most 120 model calls an hour, 400 a day and 3,000 a month, whoever is asking, plus per-visitor limits. The counts are kept on disk. The Sprite itself has a spend limit of $1.50 a month and stops there.
 
@@ -57,7 +57,7 @@ Node 20 or later. No dependencies.
 
 ```sh
 git clone https://github.com/officialasishkumar/leftovers && cd leftovers
-npm test                       # 26 tests, no network
+npm test                       # 27 tests, no network
 npm run dev                    # http://localhost:8080, using your own `gh` login for GitHub
 FLY_ORG=your-org sh scripts/deploy.sh   # put it on a Sprite
 ```
@@ -75,7 +75,7 @@ On a Sprite, add the GitHub and OpenRouter connectors once and grant them to Spr
 - `lib/taste.mjs` fetches a repository and checks whether it still builds, without running anything the repository wrote. On five real repositories it took between 12 and 84 seconds each, so the page never waits for it. The night round can ask a second Sprite to do it (`taster.mjs`, `scripts/deploy-taster.sh`); that second Sprite was not deployed for this entry, so nothing is tasted on the live one.
 - The free models are slower than a paid one and sometimes all busy at once. Then you see the plain labels.
 - The self-closing was run on the Sprite in look-only mode: with today's pages it stays open, and with a made-up page that names winners it says it would close. It has not met a real results page yet.
-- Checked by 26 tests, by use on the live Sprite, and by four first-look passes from AI helpers shown only screenshots. No person outside the build had tried it when this was written.
+- Checked by 27 tests, by use on the live Sprite, and by four first-look passes from AI helpers shown only screenshots. No person outside the build had tried it when this was written.
 
 ## Credits
 
