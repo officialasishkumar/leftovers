@@ -504,6 +504,14 @@
   });
   $('shut').addEventListener('click', shut);
   $('led').addEventListener('click', plate);
+  // Dark means the Sprite is probably asleep. The first touch anywhere knocks, so it is
+  // already waking while you decide what to pick up, and the display can time the wake.
+  let knocking = false;
+  kitchen.addEventListener('pointerdown', () => {
+    if (kitchen.dataset.light !== 'off' || !house?.sprite || knocking) return;
+    knocking = true;
+    ask('/api/house').then((h) => { house = h; tray(); }).catch(() => {}).finally(() => { knocking = false; });
+  }, true);
   $('freezerPull').addEventListener('click', () => { kitchen.dataset.freezer = 'open'; });
   $('frozenTag').addEventListener('click', () => { kitchen.dataset.freezer = 'open'; });
   $('freezerInside').addEventListener('click', (e) => { if (!e.target.closest('.item')) kitchen.dataset.freezer = 'shut'; });
