@@ -8,6 +8,8 @@ A fridge for your half-finished side projects. Type a GitHub name, open the door
 
 Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/): an agent that runs on a Sprite and uses Sprites connectors. It uses two, GitHub and OpenRouter, and holds no key.
 
+**Film (66 seconds):** https://vimeo.com/1259087205 . Every click in it is a real click on the live Sprite. The 71 seconds the Sprite really slept are cut out; the wake time on the little display is the one it measured.
+
 ## What you do
 
 1. Type a GitHub name, or peek into fly.io's.
