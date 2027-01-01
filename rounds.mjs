@@ -95,17 +95,17 @@ async function main() {
     return null;
   };
 
+  // Freeze the disk as it stands tonight. Run by hand this works at once. Run by the
+  // Sprite's own automation it is refused (one operation at a time), so leave a note:
+  // the web server takes the checkpoint as soon as this run is over.
   let frozen = '';
   if (cfg.onSprite) {
-    frozen = (await again(3, 8000, async () => {
-      try {
-        const { stdout } = await run('sprite-env', ['checkpoint', 'create', '--comment', 'leftovers: night round'], { timeout: 60000 });
-        return frozenId(stdout);
-      } catch (err) {
-        console.log('no checkpoint:', String(err.message || err).replace(/\s+/g, ' ').slice(0, 160));
-        return '';
-      }
-    })) || '';
+    try {
+      const { stdout } = await run('sprite-env', ['checkpoint', 'create', '--comment', 'leftovers: night round'], { timeout: 60000 });
+      frozen = frozenId(stdout);
+    } catch {
+      await store.write('house', 'wanted', { comment: 'leftovers: night round', at: Date.now(), tries: 0 });
+    }
   }
 
   // Nobody asked: the cook tries two of the owner's boxes together and leaves the card out.

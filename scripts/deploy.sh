@@ -47,7 +47,7 @@ fly sprites spend-limit set -o "$ORG" "$SPRITE" "$LIMIT"
 
 say "setting the night round (21:30 UTC)"
 fly sprites automations create -o "$ORG" "$SPRITE" night-round \
-  --cron '30 21 * * *' --timezone UTC --exec --after sleep_if_woken --timeout 5m \
+  --cron '30 21 * * *' --timezone UTC --exec --after none --timeout 5m \
   -- /bin/sh -lc "cd $HOME_DIR && LEFTOVERS_OWNER=$OWNER node rounds.mjs >> data/night.log 2>&1" || true
 
 say "done"
