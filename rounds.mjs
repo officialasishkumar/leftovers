@@ -29,6 +29,17 @@ export function changes(before, after) {
   return out;
 }
 
+// Tonight's special: the two boxes the cook tries together, unasked. The pick
+// changes with the date, and leans toward what has sat longest.
+export function pickSpecial(fridge, day) {
+  const boxes = ['fossil', 'fuzzy', 'turning', 'good'].flatMap((k) => fridge.shelves[k] || []).filter((b) => !b.empty);
+  if (boxes.length < 2) return boxes.map((b) => b.name);
+  const a = boxes[day % boxes.length];
+  const rest = boxes.filter((b) => b !== a);
+  const b = rest.find((x) => x.language && x.language === a.language) || rest[(day * 7) % rest.length];
+  return [a.name, b.name];
+}
+
 export function line(owner, fridge, changed, frozen) {
   const bits = [`checked ${fridge.counts.boxes} boxes`];
   const turned = changed.filter((c) => ORDER.includes(c.what)).length;
@@ -71,7 +82,15 @@ async function main() {
     }
   }
 
-  const note = { at: Date.now(), owner, changed: changed.slice(0, 12), frozen, line: line(owner, after, changed, frozen) };
+  // Nobody asked: the cook tries two of the owner's boxes together and leaves the card out.
+  let special = null;
+  const pair = pickSpecial(after, Math.floor(Date.now() / 86400000));
+  if (pair.length) {
+    const card = await fridges.cook(owner, pair);
+    if (card && !card.error) special = { id: card.id, dish: card.dish, boxes: card.boxes.map((b) => b.name) };
+  }
+
+  const note = { at: Date.now(), owner, changed: changed.slice(0, 12), frozen, special, line: line(owner, after, changed, frozen) };
   await store.write('house', 'night', note);
   console.log(note.line);
 }

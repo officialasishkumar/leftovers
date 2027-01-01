@@ -5,7 +5,7 @@ import { stateOf, sortFridge, arrange, frontOf, containerOf, fillOf, ageWords, t
 import { parseLoose, makeBudget, makeModel } from '../lib/model.mjs';
 import { recipe, sniffAll, eulogy } from '../lib/chef.mjs';
 import { validLogin } from '../lib/fridge.mjs';
-import { changes, line } from '../rounds.mjs';
+import { changes, line, pickSpecial } from '../rounds.mjs';
 
 const NOW = Date.parse('2027-01-01T00:00:00Z');
 const DAY = 86400000;
@@ -147,4 +147,13 @@ test('the night round notes what moved', () => {
   assert.deepEqual(moved, [{ box: 'b', what: 'touched' }, { box: 'a', what: 'turning' }, { box: 'd', what: 'new' }]);
   assert.equal(line('me', after, moved, 'v7'), 'checked 4 boxes · 1 turned · 1 touched · froze v7');
   assert.equal(line('me', after, [], ''), 'checked 4 boxes · nothing moved');
+});
+
+test('tonight\'s special picks two different boxes and changes with the day', () => {
+  const box = (name, language) => ({ name, language, empty: false });
+  const fridge = { shelves: { fossil: [box('a', 'Go'), box('b', 'Rust')], fuzzy: [box('c', 'Go')], turning: [], good: [box('d', 'C'), { name: 'e', language: 'C', empty: true }] } };
+  assert.deepEqual(pickSpecial(fridge, 0), ['a', 'c']);          // same language goes together
+  assert.notDeepEqual(pickSpecial(fridge, 1), pickSpecial(fridge, 0));
+  for (let day = 0; day < 12; day += 1) { const [x, y] = pickSpecial(fridge, day); assert.notEqual(x, y); assert.ok(!['e'].includes(x) && !['e'].includes(y)); }
+  assert.deepEqual(pickSpecial({ shelves: { good: [box('only', 'Go')] } }, 3), ['only']);
 });

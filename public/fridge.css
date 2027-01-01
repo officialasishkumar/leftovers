@@ -177,6 +177,8 @@ button { font: inherit; color: inherit; }
 .note.pitch::before { content: ''; position: absolute; left: 50%; top: -.5em; width: 1.35em; height: 1.35em; translate: -50% 0; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ff9b8e, #d8402e 60%, #a32717); box-shadow: 0 2px 3px rgba(0,0,0,.35); }
 .note.verdict { left: 7%; bottom: 7%; max-width: 50%; padding: .4em .7em .36em; rotate: -2deg; background: #ffd0dc; font-size: 1.14em; animation: drop .5s backwards; }
+.note.verdict .overnight { display: block; margin: .25em 0 0; padding: .1em .45em 0; border: 0; border-radius: .2em; background: #2f6fd0; color: #fff; font: 700 .82em/1.3 var(--hand); text-align: left; cursor: pointer; box-shadow: 0 2px 0 #1d4f9c; }
+.note.verdict .overnight:hover { translate: 0 -1px; }
 .note.verdict small { display: block; margin-top: .2em; font-size: .82em; color: #a3273a; }
 .item.ask .ware { animation: ask 1.6s ease-in-out 1.2s infinite; transform-origin: 50% 100%; }
 @keyframes ask { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-9%) rotate(-4deg); } 82% { transform: translateY(-3%) rotate(3deg); } 92% { transform: translateY(-5%) rotate(-1deg); } }

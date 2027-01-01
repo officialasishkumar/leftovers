@@ -239,6 +239,16 @@
     const note = $('verdict');
     const boxes = fridge.counts.boxes;
     note.textContent = words?.verdict || (boxes ? `${boxes} projects in here.` : 'Nothing left over. Suspicious.');
+    // What the cook did here last night, unasked: only on the fridge it looks after.
+    const night = house?.night;
+    if (night?.special && night.owner?.toLowerCase() === fridge.owner.login.toLowerCase()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'overnight';
+      b.textContent = `cooked overnight: ${night.special.dish}`;
+      b.onclick = async () => { try { serve(await ask(`/api/recipe/${night.special.id}`)); } catch { toast('That card has gone.'); } };
+      note.append(b);
+    }
     if (boxes && !picked) {
       note.insertAdjacentHTML('beforeend', '<small>pick one up</small>');
       document.querySelector('#inside .item')?.classList.add('ask');
@@ -415,7 +425,7 @@
     rows.push(['Keys inside', on ? '0' : 'yours']);
     if (h.nap) rows.push(['Last sleep', `${span(h.nap.seconds)}, ${span((h.now - h.nap.wokeAt) / 1000)} ago`]);
     rows.push(['Freezer', on ? `${(h.freezer || []).length} checkpoint${(h.freezer || []).length === 1 ? '' : 's'} of this disk` : 'no checkpoints off a Sprite']);
-    if (h.night) rows.push(['Night round', esc(h.night.line)]);
+    if (h.night) rows.push(['Night round', `${esc(h.night.line)}${h.night.special ? `, cooked “${esc(h.night.special.dish)}”` : ''} (${span((h.now - h.night.at) / 1000)} ago, for ${esc(h.night.owner)})`]);
     rows.push(['Doors opened', String(h.opened ?? 0)]);
     rows.push(['Source', '<a href="https://github.com/officialasishkumar/leftovers" target="_blank" rel="noopener">github.com/officialasishkumar/leftovers</a>']);
     $('plateList').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');

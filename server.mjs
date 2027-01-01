@@ -143,6 +143,12 @@ const server = http.createServer(async (req, res) => {
       return more ? send(res, 200, more) : send(res, 404, { error: 'closed' });
     }
 
+    const kept = /^\/api\/recipe\/([a-f0-9]{16})$/.exec(url.pathname);
+    if (req.method === 'GET' && kept) {
+      const card = await fridges.card(kept[1]);
+      return card ? send(res, 200, card) : send(res, 404, { error: 'empty' });
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/cook') {
       if (!allowed(ip, 'cook', 8)) return send(res, 429, { error: 'slow' });
       const { user, boxes } = await body(req);
