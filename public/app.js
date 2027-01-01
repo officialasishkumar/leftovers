@@ -48,6 +48,8 @@
     if (!house?.sprite) return;
     lightTimer = setTimeout(() => { kitchen.dataset.light = 'off'; led('asleep'); }, 34000);
   }
+  // One display, one voice: how long the wake took, then how long it had slept,
+  // a few times over, then back to "awake".
   let flip = 0;
   function wokeIn(ms, slept) {
     const a = `slept ${span(slept)}`;
@@ -55,7 +57,12 @@
     clearInterval(flip);
     led(b);
     let n = 0;
-    flip = setInterval(() => { n += 1; if (kitchen.dataset.light === 'off' || n > 5) { clearInterval(flip); return; } led(n % 2 ? a : b); }, 2400);
+    flip = setInterval(() => {
+      n += 1;
+      if (kitchen.dataset.light === 'off') { clearInterval(flip); return; }
+      if (n > 5) { clearInterval(flip); led('awake'); return; }
+      led(n % 2 ? a : b);
+    }, 2400);
   }
   function led(text) { $('ledText').textContent = text; }
 
@@ -479,17 +486,14 @@
     try { house = await ask('/api/house'); } catch { return; }
     tray();
     if (!house.sprite) { led('cold'); return; }
-    // Did this visit wake it? Then say for how long it slept and how fast it woke.
+    // Did this visit wake it? Then say for how long it slept and how long the wake took:
+    // the wait for the page's first byte, connection included, since a Sprite wakes
+    // while the connection is being made. A wait too short to be a wake is not called one.
     const nav = performance.getEntriesByType('navigation')[0];
     const justWoke = house.nap && house.now - house.nap.wokeAt < 20000;
-    if (justWoke) {
-      const wake = nav ? Math.max(0, nav.responseStart - nav.requestStart) / 1000 : 0;
-      const a = `slept ${span(house.nap.seconds)}`;
-      const b = wake ? `woke in ${wake.toFixed(1)}s` : 'awake';
-      led(a);
-      let flip = false;
-      setInterval(() => { if (kitchen.dataset.light !== 'off' && /^(slept|woke)/.test($('ledText').textContent)) { flip = !flip; led(flip ? b : a); } }, 2600);
-    } else led('awake');
+    const wake = nav ? Math.max(0, nav.responseStart - nav.fetchStart) : 0;
+    if (justWoke && wake >= 300) wokeIn(wake, house.nap.seconds);
+    else led('awake');
     armLight();
   }
 
