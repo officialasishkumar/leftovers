@@ -217,7 +217,7 @@
     const kept = all().filter((b) => (m.keep || []).includes(b.name)).map((b) => ({ ...b, state: 'frozen' }));
     $('frozenRow').innerHTML = [...kept, ...fridge.shelves.frozen].slice(0, 4).map((b, n) => boxButton(b, n)).join('');
     const frozen = kept.length + fridge.counts.frozen;
-    $('frozenTag').textContent = `${frozen} frozen`;
+    $('frozenTag').textContent = `freezer · ${frozen}`;
     $('frozenTag').hidden = frozen === 0;
     $('binCount').textContent = (m.bin || []).length || '';
     $('verdict').hidden = true;
@@ -316,7 +316,16 @@
       setTimeout(() => $('bin').classList.remove('open'), 900);
       try {
         const card = await ask('/api/bin', { user: login, box: box.name });
-        $('epitaph').innerHTML = `<h3>${esc(card.epitaph)}</h3><p>${esc(card.taught)}</p><small>${esc(card.made)} – ${esc(card.last)}</small>`;
+        $('epitaph').innerHTML = `<h3>here lies</h3><h4>${esc(card.name)}</h4><small>${esc(card.made)} – ${esc(card.last)}</small><p class="words">${esc(card.facts)}</p><p>${esc(card.taught)}</p><button type="button" id="undo">take it back</button>`;
+        $('undo').onclick = (e) => {
+          e.stopPropagation();
+          const m2 = memo.read(login);
+          m2.bin = (m2.bin || []).filter((n) => n !== box.name);
+          memo.write(login, m2);
+          $('binCount').textContent = m2.bin.length || '';
+          $('stone').close();
+          SHELVES.forEach((k) => fill(k, -6));
+        };
         $('stone').showModal();
       } catch { /* binned without a word */ }
     }
@@ -372,16 +381,13 @@
     const issue = `${first.url}/issues/new?title=${encodeURIComponent(`Finish it: ${card.dish}`)}&body=${encodeURIComponent(markdown(card))}`;
     $('recipe').innerHTML = `
       <h2>${esc(card.dish)}</h2>
-      <span class="time">${esc(card.time)}</span>
-      <p class="becomes">${esc(card.becomes)}</p>
-      ${card.keep.length ? `<p class="keep"><mark>keep</mark>${card.keep.map((k) => `<code title="${esc(k.why)}">${esc(k.file)}</code>`).join('')}</p>` : ''}
-      <ol>
-        <li class="tonight"><mark>tonight</mark>${esc(card.tonight)}</li>
-        ${card.steps.map((s) => `<li>${esc(s)}</li>`).join('')}
-      </ol>
-      ${card.skip ? `<p><mark class="skip">skip</mark>${esc(card.skip)}</p>` : ''}
+      <p class="becomes">${esc(card.becomes)} <span class="time">${esc(card.time)}</span></p>
+      ${card.keep.length ? `<p class="line keep"><b>keep</b><span>${card.keep.map((k) => `<code title="${esc(k.why)}">${esc(k.file)}</code>`).join('')}<small>✓ real files</small></span></p>` : ''}
+      <p class="line"><b>tonight</b><span>${esc(card.tonight)}</span></p>
+      <ol>${card.steps.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>
+      ${card.skip ? `<p class="line skip"><b>leave out</b><span>${esc(card.skip.replace(/^skip\s+/i, '').replace(/^./, (c) => c.toUpperCase()))}</span></p>` : ''}
       <div class="acts">
-        <a class="act pin" href="${esc(issue)}" target="_blank" rel="noopener">Pin to GitHub</a>
+        <a class="act pin" href="${esc(issue)}" target="_blank" rel="noopener">Open as a GitHub issue</a>
         <button class="act copy" type="button" id="copy">Copy</button>
       </div>`;
     $('copy').onclick = async () => {

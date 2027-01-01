@@ -108,11 +108,26 @@
   // What time does to food.
   const TIME = {
     turning: () => `<g class="spots"><circle cx="40" cy="60" r="3.4" fill="#7c8a4e"/><circle cx="58" cy="70" r="2.4" fill="#7c8a4e"/><circle cx="48" cy="78" r="1.8" fill="#6c7a44"/></g>`,
-    fuzzy: () => `<g class="fur">${[[30, 34, 7], [42, 30, 9], [55, 33, 8], [66, 31, 6], [48, 38, 6], [36, 42, 5]]
-      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#9aa886" stroke="#6f7d5c" stroke-width="1.2" stroke-dasharray="1 2.4"/>`).join('')}</g>
-      <g class="stink" fill="none" stroke="#8d9a55" stroke-width="2.2" stroke-linecap="round"><path d="M34 18q-5-5 0-9t0-9"/><path d="M50 14q-5-5 0-9t0-9"/><path d="M66 18q-5-5 0-9t0-9"/></g>`,
-    fossil: () => `<g class="web" fill="none" stroke="rgba(120,115,105,.8)" stroke-width="1"><path d="M6 14l34 34M6 14l44 12M6 14l14 42M18 26q8 0 10 8M26 34q10-2 12 10M12 40q10-4 14 6M36 22q6 4 4 12"/></g>
-      <path d="M52 50l-5 12 8 8-6 14" fill="none" stroke="rgba(70,60,50,.55)" stroke-width="1.4"/>`,
+    fuzzy: () => {
+      const patch = (x, y, r, c) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>${Array.from({ length: 12 }, (_, k) => {
+        const t = (k / 12) * Math.PI * 2; const x1 = x + Math.cos(t) * r * 0.9; const y1 = y + Math.sin(t) * r * 0.9;
+        return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}l${(Math.cos(t) * 2.6).toFixed(1)} ${(Math.sin(t) * 2.6).toFixed(1)}" stroke="${c}" stroke-width="1.1" stroke-linecap="round"/>`;
+      }).join('')}<circle cx="${x - r * 0.25}" cy="${y - r * 0.25}" r="${r * 0.32}" fill="rgba(255,255,255,.45)"/></g>`;
+      return `<g class="fur">${patch(36, 40, 7, '#8fa58a')}${patch(56, 36, 9, '#9db7c0')}${patch(68, 46, 5.5, '#8fa58a')}${patch(46, 52, 4.5, '#c9d6cf')}</g>
+      <g class="flies" fill="#2b2b2b"><g><circle cx="24" cy="16" r="1.9"/><path d="M24 16l-4-3M24 16l4-3" stroke="#6b6b6b" stroke-width="1.2" stroke-linecap="round"/></g>
+        <g><circle cx="78" cy="10" r="1.9"/><path d="M78 10l-4-3M78 10l4-3" stroke="#6b6b6b" stroke-width="1.2" stroke-linecap="round"/></g>
+        <g><circle cx="54" cy="6" r="1.6"/><path d="M54 6l-3.4-2.6M54 6l3.4-2.6" stroke="#6b6b6b" stroke-width="1.1" stroke-linecap="round"/></g></g>`;
+    },
+    fossil: () => {
+      // a corner web: threads out from one point, rings across them, and a spider on a line
+      const o = [2, 8]; const ends = [[44, 8], [42, 24], [34, 38], [20, 46], [4, 48]];
+      const spokes = ends.map(([x, y]) => `M${o[0]} ${o[1]}L${x} ${y}`).join('');
+      const ring = (f) => `M${ends.map(([x, y]) => `${(o[0] + (x - o[0]) * f).toFixed(1)} ${(o[1] + (y - o[1]) * f).toFixed(1)}`).join('Q')}`
+        .replace(/Q([^Q]+)Q/g, 'L$1L').replaceAll('Q', 'L');
+      return `<g class="web" fill="none" stroke="rgba(110,105,96,.85)" stroke-width="1" stroke-linecap="round"><path d="${spokes}"/><path d="${ring(0.38)}"/><path d="${ring(0.66)}"/><path d="${ring(0.94)}"/>
+        <path d="M30 31v12"/></g><g fill="#3a3530"><circle cx="30" cy="45" r="2.6"/><path d="M30 45l-4-2M30 45l4-2M30 45l-4 2.4M30 45l4 2.4" stroke="#3a3530" stroke-width=".9" stroke-linecap="round"/></g>
+      <path d="M56 54l-4 10 7 7-5 12" fill="none" stroke="rgba(70,60,50,.5)" stroke-width="1.3"/>`;
+    },
     frozen: () => `<rect x="4" y="14" width="92" height="84" rx="10" fill="rgba(214,238,250,.42)"/>
       <g fill="#fff" opacity=".9">${[[22, 50], [70, 44], [36, 76], [62, 84], [82, 68], [18, 84], [48, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7"/>`).join('')}</g>
       <path d="M14 36l4 12 4-12M44 36l3 9 3-9M74 36l4 14 4-14" fill="#eaf6fc" stroke="#b9dcee" stroke-width="1"/>`,

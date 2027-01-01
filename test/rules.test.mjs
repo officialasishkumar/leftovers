@@ -108,10 +108,10 @@ test('with no model the tape still has plain words', async () => {
   const out = await sniffAll(fake(null), { name: 'Me', kind: 'person' }, items, { boxes: 1, good: 1 });
   assert.equal(out.written, false);
   assert.equal(out.sniff.a, 'A few helpings, still smells fine.');
-  assert.equal(out.verdict, '1 project in here. 1 still good.');
-  const bye = await eulogy(fake(null), { name: 'a', commits: 5 });
+  assert.equal(out.verdict, '1 project, most still good.');
+  const bye = await eulogy(fake(null), { name: 'a', commits: 5, lastWords: 'wip' });
   assert.equal(bye.written, false);
-  assert.match(bye.epitaph, /^Here lies a\./);
+  assert.equal(bye.facts, '5 commits. Last words: “wip”');
 });
 
 test('a remark that only repeats the commit message is dropped', async () => {
@@ -128,7 +128,9 @@ test('the count on the note is written by code, never by the model', async () =>
   const echoed = await sniffAll(fake({ verdict: '123 projects and a smell.', sniff: {} }), me, items, { boxes: 123, good: 4 });
   assert.equal(echoed.verdict, '123 projects and a smell.');
   const wrong = await sniffAll(fake({ verdict: 'ninety nine and 7 more.', sniff: {} }), me, items, { boxes: 123, good: 4 });
-  assert.equal(wrong.verdict, '123 projects in here. 4 still good.');
+  assert.equal(wrong.verdict, '123 projects, most still good.');
+  const where = await sniffAll(fake({ verdict: 'waiting on the bottom shelf.', sniff: {} }), me, items, { boxes: 10, good: 1, fossil: 7 });
+  assert.equal(where.verdict, '10 projects, most left over 3 years.');
 });
 
 test('a model with no address answers nothing and spends nothing', async () => {
