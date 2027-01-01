@@ -1,0 +1,185 @@
+// Leftovers: the fridge's web server. One process on the Sprite, port 8080.
+
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { loadConfig } from './lib/config.mjs';
+import { makeGitHub, GitHubError } from './lib/github.mjs';
+import { makeModel, makeBudget } from './lib/model.mjs';
+import { makeStore } from './lib/store.mjs';
+import { makeFridges, validLogin } from './lib/fridge.mjs';
+import { makeHouse } from './lib/house.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(here, 'public');
+
+const cfg = await loadConfig();
+const store = makeStore(cfg.dataDir);
+const github = makeGitHub(cfg.github);
+// At most this many model calls, whoever is asking.
+const budget = makeBudget(Number(process.env.LEFTOVERS_CALLS_PER_HOUR || 240), Number(process.env.LEFTOVERS_CALLS_PER_DAY || 2500));
+const model = makeModel(cfg.model, budget);
+const fridges = makeFridges({ github, model, store });
+const house = await makeHouse({ cfg, store, github, model });
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4',
+};
+
+// A visitor may knock this often.
+const knocks = new Map();
+function allowed(ip, kind, perMinute) {
+  const now = Date.now();
+  const key = `${kind}:${ip}`;
+  const hits = (knocks.get(key) || []).filter((t) => now - t < 60000);
+  if (hits.length >= perMinute) return false;
+  hits.push(now);
+  knocks.set(key, hits);
+  if (knocks.size > 5000) for (const k of knocks.keys()) if (!knocks.get(k).some((t) => now - t < 60000)) knocks.delete(k);
+  return true;
+}
+
+function send(res, status, body, headers = {}) {
+  const json = typeof body !== 'string' && !Buffer.isBuffer(body);
+  const data = json ? JSON.stringify(body) : body;
+  res.writeHead(status, {
+    'Content-Type': json ? 'application/json' : 'text/plain; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    ...headers,
+  });
+  res.end(data);
+}
+
+async function body(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 4096) throw new Error('too big');
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+async function file(res, rel, cache = 'public, max-age=300') {
+  const target = path.join(PUBLIC, rel);
+  if (!target.startsWith(PUBLIC)) return send(res, 404, 'not here');
+  try {
+    const data = await readFile(target);
+    const type = TYPES[path.extname(target)] || 'application/octet-stream';
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Cache-Control': cache,
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy':
+        "default-src 'self'; img-src 'self' https://avatars.githubusercontent.com data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    });
+    res.end(data);
+  } catch {
+    send(res, 404, 'not here');
+  }
+}
+
+function trouble(res, err) {
+  if (err instanceof GitHubError) {
+    if (err.status === 404) return send(res, 404, { error: 'nobody' });
+    if (err.message === 'rate limit') return send(res, 503, { error: 'busy' });
+    return send(res, 502, { error: 'github' });
+  }
+  console.error(err);
+  return send(res, 500, { error: 'broken' });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://fridge');
+  const ip = req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
+  house.knock();
+
+  try {
+    if (req.method === 'GET' && url.pathname === '/api/house') {
+      return send(res, 200, await house.report(), { 'Cache-Control': 'no-store' });
+    }
+
+    const open = /^\/api\/fridge\/([^/]+)(\/sniff)?$/.exec(url.pathname);
+    if (req.method === 'GET' && open) {
+      const login = decodeURIComponent(open[1]);
+      if (!validLogin(login)) return send(res, 404, { error: 'nobody' });
+      if (!allowed(ip, 'open', 20)) return send(res, 429, { error: 'slow' });
+      if (open[2]) {
+        const words = await fridges.sniff(login);
+        return words ? send(res, 200, words, { 'Cache-Control': 'no-store' }) : send(res, 404, { error: 'closed' });
+      }
+      const fridge = await fridges.open(login);
+      house.opened(fridge.owner.login);
+      return send(res, 200, fridge, { 'Cache-Control': 'no-store' });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/cook') {
+      if (!allowed(ip, 'cook', 8)) return send(res, 429, { error: 'slow' });
+      const { user, boxes } = await body(req);
+      if (!validLogin(user) || !Array.isArray(boxes) || !boxes.every((b) => typeof b === 'string' && b.length < 120)) {
+        return send(res, 400, { error: 'empty' });
+      }
+      const card = await fridges.cook(user, boxes.slice(0, 3));
+      return send(res, card.error ? 503 : 200, card);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/bin') {
+      if (!allowed(ip, 'bin', 12)) return send(res, 429, { error: 'slow' });
+      const { user, box } = await body(req);
+      if (!validLogin(user) || typeof box !== 'string' || box.length > 120) return send(res, 400, { error: 'empty' });
+      const card = await fridges.bin(user, box);
+      return send(res, card.error ? 404 : 200, card);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/freeze') {
+      if (!allowed(ip, 'freeze', 6)) return send(res, 429, { error: 'slow' });
+      return send(res, 200, await house.freeze());
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'no');
+
+    if (url.pathname === '/healthz') return send(res, 200, 'cold');
+    if (url.pathname.startsWith('/assets/') || /\.(css|js|svg|png|jpg|webp|woff2|ico|txt|mp4)$/.test(url.pathname)) {
+      return file(res, url.pathname.slice(1));
+    }
+    // Anything else is a fridge's own address: /torvalds opens that door.
+    return file(res, 'index.html', 'no-cache');
+  } catch (err) {
+    return trouble(res, err);
+  }
+});
+
+server.listen(cfg.port, '0.0.0.0', () => {
+  console.log(
+    `leftovers on :${cfg.port} · ${cfg.onSprite ? `sprite ${cfg.sprite}` : 'not on a sprite'} · github via ${cfg.github.via} · model via ${cfg.model.via}`,
+  );
+});
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, async () => {
+    await house.close();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 3000).unref();
+  });
+}
